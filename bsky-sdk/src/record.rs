@@ -195,14 +195,34 @@ macro_rules! record_impl {
 }
 
 record_impl!(
+    atrium_api::com::atproto::label::Record,
+    atrium_api::com::atproto::label::record::Record,
+    atrium_api::com::atproto::label::record::RecordData
+);
+record_impl!(
     atrium_api::com::atproto::lexicon::Schema,
     atrium_api::com::atproto::lexicon::schema::Record,
     atrium_api::com::atproto::lexicon::schema::RecordData
 );
 record_impl!(
+    atrium_api::com::atproto::memberspace::Member,
+    atrium_api::com::atproto::memberspace::member::Record,
+    atrium_api::com::atproto::memberspace::member::RecordData
+);
+record_impl!(
+    atrium_api::com::atproto::space::Policy,
+    atrium_api::com::atproto::space::policy::Record,
+    atrium_api::com::atproto::space::policy::RecordData
+);
+record_impl!(
     atrium_api::app::bsky::actor::ContentVisibilityDeclaration,
     atrium_api::app::bsky::actor::content_visibility_declaration::Record,
     atrium_api::app::bsky::actor::content_visibility_declaration::RecordData
+);
+record_impl!(
+    atrium_api::app::bsky::actor::Link,
+    atrium_api::app::bsky::actor::link::Record,
+    atrium_api::app::bsky::actor::link::RecordData
 );
 record_impl!(
     atrium_api::app::bsky::actor::Profile,
@@ -263,6 +283,11 @@ record_impl!(
     atrium_api::app::bsky::graph::Listitem,
     atrium_api::app::bsky::graph::listitem::Record,
     atrium_api::app::bsky::graph::listitem::RecordData
+);
+record_impl!(
+    atrium_api::app::bsky::graph::Referencelistoptout,
+    atrium_api::app::bsky::graph::referencelistoptout::Record,
+    atrium_api::app::bsky::graph::referencelistoptout::RecordData
 );
 record_impl!(
     atrium_api::app::bsky::graph::Starterpack,
@@ -353,6 +378,7 @@ mod tests {
             display_name: None,
             joined_via_starter_pack: None,
             labels: None,
+            links: None,
             pinned_post: None,
             pronouns: None,
             website: None,
