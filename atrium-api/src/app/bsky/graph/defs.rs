@@ -6,6 +6,9 @@ pub const CURATELIST: &str = "app.bsky.graph.defs#curatelist";
 #[serde(rename_all = "camelCase")]
 pub struct ListItemViewData {
     pub subject: crate::app::bsky::actor::defs::ProfileView,
+    ///Set to true when the subject has opted out of appearing in the reference list. Only set when the viewer owns the list.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subject_opted_out: core::option::Option<bool>,
     pub uri: String,
 }
 pub type ListItemView = crate::types::Object<ListItemViewData>;
@@ -61,6 +64,9 @@ pub struct ListViewerStateData {
     pub blocked: core::option::Option<String>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub muted: core::option::Option<bool>,
+    ///The authenticated viewer's app.bsky.graph.referencelistoptout record URI for this reference list. Only set for reference lists. A client can delete this record to undo the opt-out.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub reference_list_opt_out: core::option::Option<String>,
 }
 pub type ListViewerState = crate::types::Object<ListViewerStateData>;
 ///A list of actors to apply an aggregate moderation action (mute/block) on.

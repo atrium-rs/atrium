@@ -25,6 +25,9 @@ pub struct InputData {
     ///Sort direction
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub sort_direction: core::option::Option<String>,
+    ///Filter by exact rule source. Omit to include all sources.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///Filter by specific URLs or domains
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub urls: core::option::Option<Vec<String>>,

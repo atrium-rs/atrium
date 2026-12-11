@@ -2,6 +2,15 @@
 //!Definitions for the `app.bsky.unspecced` namespace.
 pub mod defs;
 pub mod get_age_assurance_state;
+pub mod get_atmosphere_activity_recommendations;
+pub mod get_atmosphere_apps;
+pub mod get_atmosphere_explore_article_recommendations;
+pub mod get_atmosphere_explore_gallery_recommendations;
+pub mod get_atmosphere_explore_tab;
+pub mod get_atmosphere_recommended_activity;
+pub mod get_atmosphere_record_view;
+pub mod get_atmosphere_record_views;
+pub mod get_atmosphere_timeline_v2;
 pub mod get_config;
 pub mod get_onboarding_suggested_starter_packs;
 pub mod get_onboarding_suggested_starter_packs_skeleton;

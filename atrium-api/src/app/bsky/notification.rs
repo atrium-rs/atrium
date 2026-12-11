@@ -2,6 +2,7 @@
 //!Definitions for the `app.bsky.notification` namespace.
 pub mod declaration;
 pub mod defs;
+pub mod get_grouped_notifications;
 pub mod get_preferences;
 pub mod get_unread_count;
 pub mod list_activity_subscriptions;

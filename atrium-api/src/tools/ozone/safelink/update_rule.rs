@@ -13,6 +13,9 @@ pub struct InputData {
     pub created_by: core::option::Option<crate::types::string::Did>,
     pub pattern: crate::tools::ozone::safelink::defs::PatternType,
     pub reason: crate::tools::ozone::safelink::defs::ReasonType,
+    ///Source of the rule to update
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///The URL or domain to update the rule for
     pub url: String,
 }
@@ -23,12 +26,20 @@ pub type Output = crate::tools::ozone::safelink::defs::Event;
 pub enum Error {
     ///No active rule found for this URL/domain
     RuleNotFound(Option<String>),
+    ///A rule for this URL/domain is owned by another source
+    RuleSourceConflict(Option<String>),
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, _f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
             Error::RuleNotFound(msg) => {
                 write!(_f, "RuleNotFound")?;
+                if let Some(msg) = msg {
+                    write!(_f, ": {msg}")?;
+                }
+            }
+            Error::RuleSourceConflict(msg) => {
+                write!(_f, "RuleSourceConflict")?;
                 if let Some(msg) = msg {
                     write!(_f, ": {msg}")?;
                 }
