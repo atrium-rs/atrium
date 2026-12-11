@@ -90,12 +90,16 @@ pub type ViewExternalSource = crate::types::Object<ViewExternalSourceData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewExternalSourceThemeData {
+    #[serde(rename = "accentForegroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub accent_foreground_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "accentRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub accent_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "backgroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub background_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "foregroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub foreground_rgb: core::option::Option<ColorRgb>,
 }

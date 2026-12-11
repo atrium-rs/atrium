@@ -1,5 +1,5 @@
 use atrium_lex::lexicon::*;
-use heck::{ToPascalCase, ToShoutySnakeCase, ToSnakeCase};
+use heck::{ToLowerCamelCase, ToPascalCase, ToShoutySnakeCase, ToSnakeCase};
 use itertools::Itertools;
 use proc_macro2::{Ident, TokenStream};
 use quote::{format_ident, quote};
@@ -350,15 +350,23 @@ fn lex_object_property(
         LexObjectProperty::Unknown(unknown) => unknown_type(unknown)?,
     };
     let field_name = escaped_ident(&name.to_snake_case());
+    // `rename_all = "camelCase"` rebuilds the JSON name from the field name, which cannot restore
+    // capitals that `to_snake_case` folded into one word (e.g. `backgroundRGB`).
+    let rename = if name.to_snake_case().to_lower_camel_case() == name {
+        quote!()
+    } else {
+        quote!(#[serde(rename = #name)])
+    };
     let mut attributes = match property {
         LexObjectProperty::Bytes(_) => {
             let default = if is_required { quote!() } else { quote!(#[serde(default)]) };
             quote! {
+                #rename
                 #default
                 #[serde(with = "serde_bytes")]
             }
         }
-        _ => quote!(),
+        _ => rename,
     };
     if !is_required {
         field_type = quote!(core::option::Option<#field_type>);
