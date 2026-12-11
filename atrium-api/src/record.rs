@@ -11,6 +11,10 @@ pub enum KnownRecord {
     ),
     #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
     #[cfg(feature = "namespace-appbsky")]
+    #[serde(rename = "app.bsky.actor.link")]
+    AppBskyActorLink(Box<crate::app::bsky::actor::link::Record>),
+    #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+    #[cfg(feature = "namespace-appbsky")]
     #[serde(rename = "app.bsky.actor.profile")]
     AppBskyActorProfile(Box<crate::app::bsky::actor::profile::Record>),
     #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
@@ -63,6 +67,12 @@ pub enum KnownRecord {
     AppBskyGraphListitem(Box<crate::app::bsky::graph::listitem::Record>),
     #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
     #[cfg(feature = "namespace-appbsky")]
+    #[serde(rename = "app.bsky.graph.referencelistoptout")]
+    AppBskyGraphReferencelistoptout(
+        Box<crate::app::bsky::graph::referencelistoptout::Record>,
+    ),
+    #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+    #[cfg(feature = "namespace-appbsky")]
     #[serde(rename = "app.bsky.graph.starterpack")]
     AppBskyGraphStarterpack(Box<crate::app::bsky::graph::starterpack::Record>),
     #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
@@ -83,8 +93,14 @@ pub enum KnownRecord {
     #[cfg(feature = "namespace-chatbsky")]
     #[serde(rename = "chat.bsky.actor.declaration")]
     ChatBskyActorDeclaration(Box<crate::chat::bsky::actor::declaration::Record>),
+    #[serde(rename = "com.atproto.label.record")]
+    ComAtprotoLabelRecord(Box<crate::com::atproto::label::record::Record>),
     #[serde(rename = "com.atproto.lexicon.schema")]
     ComAtprotoLexiconSchema(Box<crate::com::atproto::lexicon::schema::Record>),
+    #[serde(rename = "com.atproto.memberspace.member")]
+    ComAtprotoMemberspaceMember(Box<crate::com::atproto::memberspace::member::Record>),
+    #[serde(rename = "com.atproto.space.policy")]
+    ComAtprotoSpacePolicy(Box<crate::com::atproto::space::policy::Record>),
 }
 #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
 #[cfg(feature = "namespace-appbsky")]
@@ -106,6 +122,20 @@ for KnownRecord {
         KnownRecord::AppBskyActorContentVisibilityDeclaration(
             Box::new(record_data.into()),
         )
+    }
+}
+#[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+#[cfg(feature = "namespace-appbsky")]
+impl From<crate::app::bsky::actor::link::Record> for KnownRecord {
+    fn from(record: crate::app::bsky::actor::link::Record) -> Self {
+        KnownRecord::AppBskyActorLink(Box::new(record))
+    }
+}
+#[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+#[cfg(feature = "namespace-appbsky")]
+impl From<crate::app::bsky::actor::link::RecordData> for KnownRecord {
+    fn from(record_data: crate::app::bsky::actor::link::RecordData) -> Self {
+        KnownRecord::AppBskyActorLink(Box::new(record_data.into()))
     }
 }
 #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
@@ -292,6 +322,22 @@ impl From<crate::app::bsky::graph::listitem::RecordData> for KnownRecord {
 }
 #[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
 #[cfg(feature = "namespace-appbsky")]
+impl From<crate::app::bsky::graph::referencelistoptout::Record> for KnownRecord {
+    fn from(record: crate::app::bsky::graph::referencelistoptout::Record) -> Self {
+        KnownRecord::AppBskyGraphReferencelistoptout(Box::new(record))
+    }
+}
+#[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+#[cfg(feature = "namespace-appbsky")]
+impl From<crate::app::bsky::graph::referencelistoptout::RecordData> for KnownRecord {
+    fn from(
+        record_data: crate::app::bsky::graph::referencelistoptout::RecordData,
+    ) -> Self {
+        KnownRecord::AppBskyGraphReferencelistoptout(Box::new(record_data.into()))
+    }
+}
+#[cfg_attr(docsrs, doc(cfg(feature = "namespace-appbsky")))]
+#[cfg(feature = "namespace-appbsky")]
 impl From<crate::app::bsky::graph::starterpack::Record> for KnownRecord {
     fn from(record: crate::app::bsky::graph::starterpack::Record) -> Self {
         KnownRecord::AppBskyGraphStarterpack(Box::new(record))
@@ -362,6 +408,16 @@ impl From<crate::chat::bsky::actor::declaration::RecordData> for KnownRecord {
         KnownRecord::ChatBskyActorDeclaration(Box::new(record_data.into()))
     }
 }
+impl From<crate::com::atproto::label::record::Record> for KnownRecord {
+    fn from(record: crate::com::atproto::label::record::Record) -> Self {
+        KnownRecord::ComAtprotoLabelRecord(Box::new(record))
+    }
+}
+impl From<crate::com::atproto::label::record::RecordData> for KnownRecord {
+    fn from(record_data: crate::com::atproto::label::record::RecordData) -> Self {
+        KnownRecord::ComAtprotoLabelRecord(Box::new(record_data.into()))
+    }
+}
 impl From<crate::com::atproto::lexicon::schema::Record> for KnownRecord {
     fn from(record: crate::com::atproto::lexicon::schema::Record) -> Self {
         KnownRecord::ComAtprotoLexiconSchema(Box::new(record))
@@ -370,5 +426,25 @@ impl From<crate::com::atproto::lexicon::schema::Record> for KnownRecord {
 impl From<crate::com::atproto::lexicon::schema::RecordData> for KnownRecord {
     fn from(record_data: crate::com::atproto::lexicon::schema::RecordData) -> Self {
         KnownRecord::ComAtprotoLexiconSchema(Box::new(record_data.into()))
+    }
+}
+impl From<crate::com::atproto::memberspace::member::Record> for KnownRecord {
+    fn from(record: crate::com::atproto::memberspace::member::Record) -> Self {
+        KnownRecord::ComAtprotoMemberspaceMember(Box::new(record))
+    }
+}
+impl From<crate::com::atproto::memberspace::member::RecordData> for KnownRecord {
+    fn from(record_data: crate::com::atproto::memberspace::member::RecordData) -> Self {
+        KnownRecord::ComAtprotoMemberspaceMember(Box::new(record_data.into()))
+    }
+}
+impl From<crate::com::atproto::space::policy::Record> for KnownRecord {
+    fn from(record: crate::com::atproto::space::policy::Record) -> Self {
+        KnownRecord::ComAtprotoSpacePolicy(Box::new(record))
+    }
+}
+impl From<crate::com::atproto::space::policy::RecordData> for KnownRecord {
+    fn from(record_data: crate::com::atproto::space::policy::RecordData) -> Self {
+        KnownRecord::ComAtprotoSpacePolicy(Box::new(record_data.into()))
     }
 }

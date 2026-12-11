@@ -24,10 +24,13 @@ fn embed_record_view(
                 ViewRecordData {
                     author: author.clone(),
                     cid: FAKE_CID.parse().expect("invalid cid"),
+                    edited_at: None,
                     embeds: None,
                     indexed_at: Datetime::now(),
                     labels,
                     like_count: None,
+                    op_thread_post_count: None,
+                    op_thread_post_index: None,
                     quote_count: None,
                     reply_count: None,
                     repost_count: None,

@@ -3,6 +3,8 @@
 pub mod cancel_scheduled_actions;
 pub mod defs;
 pub mod emit_event;
+pub mod emit_events;
+pub mod get_account_preferences;
 pub mod get_account_timeline;
 pub mod get_event;
 pub mod get_record;

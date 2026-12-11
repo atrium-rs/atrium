@@ -7,7 +7,7 @@ pub struct ParametersData {
     pub actor: crate::types::string::AtIdentifier,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub cursor: core::option::Option<String>,
-    ///Combinations of post/repost types to include in response.
+    ///Combinations of post/repost types to include in response. The posts_and_replies_only filter includes authored top-level posts and replies, but excludes reposts.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub filter: core::option::Option<String>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

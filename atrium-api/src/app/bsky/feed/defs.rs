@@ -34,6 +34,12 @@ pub struct FeedViewPostData {
     ///Context provided by feed generator that may be passed back alongside interactions.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub feed_context: core::option::Option<String>,
+    ///The total number of posts in the contiguous OP thread that this post belongs to. Only present when this post is part of the OP thread.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub op_thread_post_count: core::option::Option<i64>,
+    ///The 1-indexed position of this post within the contiguous OP thread. Only present when this post is part of the OP thread.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub op_thread_post_index: core::option::Option<i64>,
     pub post: PostView,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub reason: core::option::Option<crate::types::Union<FeedViewPostReasonRefs>>,
@@ -90,11 +96,19 @@ pub struct InteractionData {
     pub feed_context: core::option::Option<String>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub item: core::option::Option<String>,
+    ///Additional data for the interaction, with an application-defined structure.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub payload: core::option::Option<crate::types::Unknown>,
     ///Unique identifier per request that may be passed back alongside interactions.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub req_id: core::option::Option<String>,
+    ///The view in which the interaction occurred.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub view_context: core::option::Option<String>,
 }
 pub type Interaction = crate::types::Object<InteractionData>;
+///User followed the author of the feed item
+pub const INTERACTION_FOLLOW: &str = "app.bsky.feed.defs#interactionFollow";
 ///User liked the feed item
 pub const INTERACTION_LIKE: &str = "app.bsky.feed.defs#interactionLike";
 ///User quoted the feed item
@@ -107,6 +121,16 @@ pub const INTERACTION_REPOST: &str = "app.bsky.feed.defs#interactionRepost";
 pub const INTERACTION_SEEN: &str = "app.bsky.feed.defs#interactionSeen";
 ///User shared the feed item
 pub const INTERACTION_SHARE: &str = "app.bsky.feed.defs#interactionShare";
+///Application-defined interaction with the feed item
+pub const INTERACTION_UNSPECCED: &str = "app.bsky.feed.defs#interactionUnspecced";
+///The post's likers whom you also follow
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct KnownLikersData {
+    pub actors: Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    pub count: i64,
+}
+pub type KnownLikers = crate::types::Object<KnownLikersData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct NotFoundPostData {
@@ -124,6 +148,9 @@ pub struct PostViewData {
     ///Debug information for internal development
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub debug: core::option::Option<crate::types::Unknown>,
+    ///Present if the post has been edited. Timestamp when the version of the post in this view was indexed. indexedAt is unchanged by edits.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub edited_at: core::option::Option<crate::types::string::Datetime>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub embed: core::option::Option<crate::types::Union<PostViewEmbedRefs>>,
     pub indexed_at: crate::types::string::Datetime,
@@ -141,6 +168,9 @@ pub struct PostViewData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub threadgate: core::option::Option<ThreadgateView>,
     pub uri: String,
+    ///Approximate number of times the post has been viewed. Only included in authenticated responses to the post's author when eligible to see the count. Counts less than 100 are omitted.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub view_count: core::option::Option<i64>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub viewer: core::option::Option<ViewerState>,
 }
@@ -240,6 +270,9 @@ pub struct ViewerStateData {
     pub bookmarked: core::option::Option<bool>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub embedding_disabled: core::option::Option<bool>,
+    ///This property is present only in selected cases, as an optimization.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_likers: core::option::Option<KnownLikers>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub like: core::option::Option<String>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

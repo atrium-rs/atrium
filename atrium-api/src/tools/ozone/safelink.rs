@@ -5,4 +5,5 @@ pub mod defs;
 pub mod query_events;
 pub mod query_rules;
 pub mod remove_rule;
+pub mod sync_source;
 pub mod update_rule;

@@ -39,6 +39,7 @@ where
             KnownRecord::AppBskyActorContentVisibilityDeclaration(record) => {
                 record.data.create(self).await
             }
+            KnownRecord::AppBskyActorLink(record) => record.data.create(self).await,
             KnownRecord::AppBskyActorProfile(record) => record.data.create(self).await,
             KnownRecord::AppBskyFeedGenerator(record) => record.data.create(self).await,
             KnownRecord::AppBskyFeedLike(record) => record.data.create(self).await,
@@ -51,11 +52,15 @@ where
             KnownRecord::AppBskyGraphList(record) => record.data.create(self).await,
             KnownRecord::AppBskyGraphListblock(record) => record.data.create(self).await,
             KnownRecord::AppBskyGraphListitem(record) => record.data.create(self).await,
+            KnownRecord::AppBskyGraphReferencelistoptout(record) => record.data.create(self).await,
             KnownRecord::AppBskyGraphStarterpack(record) => record.data.create(self).await,
             KnownRecord::AppBskyGraphVerification(record) => record.data.create(self).await,
             KnownRecord::AppBskyLabelerService(record) => record.data.create(self).await,
             KnownRecord::ChatBskyActorDeclaration(record) => record.data.create(self).await,
+            KnownRecord::ComAtprotoLabelRecord(record) => record.data.create(self).await,
             KnownRecord::ComAtprotoLexiconSchema(record) => record.data.create(self).await,
+            KnownRecord::ComAtprotoMemberspaceMember(record) => record.data.create(self).await,
+            KnownRecord::ComAtprotoSpacePolicy(record) => record.data.create(self).await,
             KnownRecord::AppBskyActorStatus(record) => record.data.create(self).await,
             KnownRecord::AppBskyNotificationDeclaration(record) => record.data.create(self).await,
         }

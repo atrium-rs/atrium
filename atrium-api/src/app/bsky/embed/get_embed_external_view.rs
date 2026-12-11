@@ -4,9 +4,13 @@ pub const NSID: &str = "app.bsky.embed.getEmbedExternalView";
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ParametersData {
-    ///AT-URIs of any Atmosphere records that can be resolved and used to construct #externalView views. Example: a site.standard.document and optionally its associated site.standard.publication.
-    pub uris: Vec<String>,
-    ///The canonical web URL the embed represents (typically the URL the user pasted into the composer). Used as the returned view's `uri`. May be used for validation in the future.
+    ///The canonical AT URI of the atproto record found on the webpage. When provided, takes precedence over `uris`, which is then ignored.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub canonical_uri: core::option::Option<String>,
+    ///Legacy input for Standard.site callers, ignored when `canonicalUri` is provided. A single record is selected from it: the first site.standard.document URI, otherwise the first site.standard.publication URI. Other entries are ignored; a document's publication is discovered from the document itself.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub uris: core::option::Option<Vec<String>>,
+    ///The canonical web URL the embed represents (typically the URL the user pasted into the composer). Used as the returned view's `uri`, and validated against the resolved records.
     pub url: String,
 }
 pub type Parameters = crate::types::Object<ParametersData>;
@@ -15,12 +19,22 @@ pub type Parameters = crate::types::Object<ParametersData>;
 pub struct OutputData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub associated_records: core::option::Option<Vec<crate::types::Unknown>>,
-    ///StrongRefs (URI+CID) of the Atmosphere records that backed this view, suitable for embedding into a post's external.associatedRefs.
+    ///StrongRefs (URI+CID) of the Atmosphere records selected for persistence in a post, suitable for embedding into its external.associatedRefs: the canonical record, plus only the additional records the service chooses to persist for its collection. This can be a subset of the records used to render `data`, which may also draw on other hydrated records such as recommendations, subscriptions, or favorites. Present only when validation passed. Index-aligned with `associatedRecords`.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub associated_refs: core::option::Option<
         Vec<crate::com::atproto::repo::strong_ref::Main>,
     >,
-    ///Hydrated view of the embed. Present only when the resolved records back the requested URL and supply enough information to populate the required `viewExternal` fields. Omitted alongside the rest of the response when no records resolved or validation failed.
+    ///Preferred to #view. Hydrated data of the embed. Present only when validation passed and the records supply enough information to populate the required fields.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub data: core::option::Option<crate::types::Union<OutputDataRefs>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub unverified_associated_records: core::option::Option<Vec<crate::types::Unknown>>,
+    ///StrongRefs (URI+CID) of the same persistence-selected Atmosphere records (the canonical record plus chosen additional records) when validation of the requested `url` failed. These must not be written to a post. Index-aligned with `unverifiedAssociatedRecords`.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub unverified_associated_refs: core::option::Option<
+        Vec<crate::com::atproto::repo::strong_ref::Main>,
+    >,
+    ///Legacy hydrated view of the embed, returned for Standard.site records only. Present only when validation passed and the records supply enough information to populate the required `viewExternal` fields.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub view: core::option::Option<crate::app::bsky::embed::external::View>,
 }
@@ -32,4 +46,20 @@ impl std::fmt::Display for Error {
     fn fmt(&self, _f: &mut std::fmt::Formatter) -> std::fmt::Result {
         Ok(())
     }
+}
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "$type")]
+pub enum OutputDataRefs {
+    #[serde(rename = "app.bsky.embed.external#viewArticle")]
+    AppBskyEmbedExternalViewArticle(Box<crate::app::bsky::embed::external::ViewArticle>),
+    #[serde(rename = "app.bsky.embed.external#viewArticlePublication")]
+    AppBskyEmbedExternalViewArticlePublication(
+        Box<crate::app::bsky::embed::external::ViewArticlePublication>,
+    ),
+    #[serde(rename = "app.bsky.embed.external#viewGallery")]
+    AppBskyEmbedExternalViewGallery(Box<crate::app::bsky::embed::external::ViewGallery>),
+    #[serde(rename = "app.bsky.embed.external#viewLivestream")]
+    AppBskyEmbedExternalViewLivestream(
+        Box<crate::app::bsky::embed::external::ViewLivestream>,
+    ),
 }
