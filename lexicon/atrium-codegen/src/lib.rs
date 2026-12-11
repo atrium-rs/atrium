@@ -6,22 +6,58 @@ mod token_stream;
 use crate::generator::{generate_client, generate_modules, generate_records, generate_schemas};
 use atrium_lex::LexiconDoc;
 use itertools::Itertools;
-use serde_json::from_reader;
+use serde_json::{from_reader, from_value, Value};
+use std::collections::HashMap;
 use std::error::Error;
+use std::fmt::Display;
 use std::fs::File;
 use std::path::{Path, PathBuf};
 
 pub fn genapi(
-    lexdir: impl AsRef<Path>,
+    lexdirs: &[impl AsRef<Path>],
     outdir: impl AsRef<Path>,
     namespaces: &[(&str, Option<&str>)],
 ) -> Result<Vec<impl AsRef<Path>>, Box<dyn Error>> {
-    let lexdir = lexdir.as_ref().canonicalize()?;
-    let outdir = outdir.as_ref().canonicalize()?;
-    let paths = fs::find_schemas(&lexdir)?;
-    let mut schemas = Vec::with_capacity(paths.len());
-    for path in &paths {
-        schemas.push(from_reader::<_, LexiconDoc>(File::open(path)?)?);
+    let outdir = canonicalize(outdir.as_ref())?;
+    let mut schemas = Vec::new();
+    let mut sources = HashMap::new();
+    for lexdir in lexdirs {
+        for path in fs::find_schemas(&canonicalize(lexdir.as_ref())?)? {
+            let path = path.as_ref();
+            let file = File::open(path).map_err(|e| context(path, e))?;
+            let value = from_reader::<_, Value>(file).map_err(|e| context(path, e))?;
+            let Some(id) = value.get("id").and_then(Value::as_str) else {
+                return Err(context(path, "missing lexicon `id`").into());
+            };
+            // Schemas outside the generated namespaces (e.g. `network.bsky`) are not parsed, so
+            // they can neither break nor change the generated code.
+            if !namespaces.iter().any(|(prefix, _)| id.starts_with(prefix)) {
+                continue;
+            }
+            // The same NSID read twice would silently overwrite one generated module with the
+            // other and duplicate its `KnownRecord` variant, so refuse to pick one.
+            if let Some(other) = sources.insert(id.to_string(), path.to_path_buf()) {
+                return Err(if other == path {
+                    context(path, "read twice, the lexicon directories overlap")
+                } else {
+                    format!(
+                        "lexicon `{id}` is defined in both {} and {}",
+                        other.display(),
+                        path.display()
+                    )
+                }
+                .into());
+            }
+            schemas.push(from_value::<LexiconDoc>(value).map_err(|e| context(path, e))?);
+        }
+    }
+    // A namespace generated from nothing would vanish from `client.rs` and `record.rs` while its
+    // modules stay in place, so it is an error before anything is written.
+    if let Some((prefix, _)) = namespaces
+        .iter()
+        .find(|(prefix, _)| !schemas.iter().any(|schema| schema.id.starts_with(prefix)))
+    {
+        return Err(format!("no `{prefix}` lexicons found in the lexicon directories").into());
     }
     // Register record NSIDs so refs to a record's `#main` resolve to `Record`, not `Main`.
     let record_nsids = schemas
@@ -41,6 +77,14 @@ pub fn genapi(
     results.push(generate_client(&outdir, &schemas, namespaces)?);
     results.extend(generate_modules(&outdir, &schemas, namespaces)?);
     Ok(results)
+}
+
+fn canonicalize(path: &Path) -> Result<PathBuf, String> {
+    path.canonicalize().map_err(|e| context(path, e))
+}
+
+fn context(path: &Path, message: impl Display) -> String {
+    format!("{}: {message}", path.display())
 }
 
 fn gen(outdir: &Path, schemas: &[&LexiconDoc]) -> Result<Vec<PathBuf>, Box<dyn Error>> {
