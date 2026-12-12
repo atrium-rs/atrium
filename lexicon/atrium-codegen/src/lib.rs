@@ -6,11 +6,10 @@ mod token_stream;
 use crate::generator::{generate_client, generate_modules, generate_records, generate_schemas};
 use atrium_lex::LexiconDoc;
 use itertools::Itertools;
-use serde_json::{from_reader, from_value, Value};
+use serde_json::{from_str, Value};
 use std::collections::HashMap;
 use std::error::Error;
 use std::fmt::Display;
-use std::fs::File;
 use std::path::{Path, PathBuf};
 
 pub fn genapi(
@@ -24,13 +23,14 @@ pub fn genapi(
     for lexdir in lexdirs {
         for path in fs::find_schemas(&canonicalize(lexdir.as_ref())?)? {
             let path = path.as_ref();
-            let file = File::open(path).map_err(|e| context(path, e))?;
-            let value = from_reader::<_, Value>(file).map_err(|e| context(path, e))?;
+            let text = std::fs::read_to_string(path).map_err(|e| context(path, e))?;
+            let value = from_str::<Value>(&text).map_err(|e| context(path, e))?;
             let Some(id) = value.get("id").and_then(Value::as_str) else {
                 return Err(context(path, "missing lexicon `id`").into());
             };
-            // Schemas outside the generated namespaces (e.g. `network.bsky`) are not parsed, so
-            // they can neither break nor change the generated code.
+            // Schemas outside the generated namespaces (e.g. `network.bsky`) are not parsed as
+            // lexicon documents, so definitions atrium-lex does not know cannot stop the generation.
+            // They still have to be valid JSON with an `id`.
             if !namespaces.iter().any(|(prefix, _)| id.starts_with(prefix)) {
                 continue;
             }
@@ -48,7 +48,8 @@ pub fn genapi(
                 }
                 .into());
             }
-            schemas.push(from_value::<LexiconDoc>(value).map_err(|e| context(path, e))?);
+            // Parse the text rather than `value`, so that errors keep their line and column.
+            schemas.push(from_str::<LexiconDoc>(&text).map_err(|e| context(path, e))?);
         }
     }
     // A namespace generated from nothing would vanish from `client.rs` and `record.rs` while its
