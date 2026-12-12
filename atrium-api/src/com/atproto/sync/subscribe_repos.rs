@@ -55,7 +55,7 @@ pub type Account = crate::types::Object<AccountData>;
 pub struct CommitData {
     pub blobs: Vec<crate::types::CidLink>,
     ///CAR file containing relevant blocks, as a diff since the previous repo state. The commit must be included as a block, and the commit block CID must be the first entry in the CAR header 'roots' list.
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     pub blocks: Vec<u8>,
     ///Repo commit object CID.
     pub commit: crate::types::CidLink,
@@ -119,7 +119,7 @@ pub type RepoOp = crate::types::Object<RepoOpData>;
 #[serde(rename_all = "camelCase")]
 pub struct SyncData {
     ///CAR file containing the commit, as a block. The CAR header must include the commit block CID as the first 'root'.
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     pub blocks: Vec<u8>,
     ///The account this repo event corresponds to. Must match that in the commit object.
     pub did: crate::types::string::Did,

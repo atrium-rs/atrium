@@ -10,6 +10,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 use std::ops::{Deref, DerefMut};
 
+pub mod bytes;
+
 mod cid_link;
 pub use cid_link::CidLink;
 

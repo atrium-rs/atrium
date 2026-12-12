@@ -355,7 +355,7 @@ fn lex_object_property(
             let default = if is_required { quote!() } else { quote!(#[serde(default)]) };
             quote! {
                 #default
-                #[serde(with = "serde_bytes")]
+                #[serde(with = "crate::types::bytes")]
             }
         }
         _ => quote!(),
