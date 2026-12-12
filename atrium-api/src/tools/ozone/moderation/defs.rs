@@ -29,27 +29,6 @@ pub struct AccountHostingData {
     pub updated_at: core::option::Option<crate::types::string::Datetime>,
 }
 pub type AccountHosting = crate::types::Object<AccountHostingData>;
-///Statistics about a particular account subject
-#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct AccountStatsData {
-    ///Total number of appeals against a moderation action on the account
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub appeal_count: core::option::Option<i64>,
-    ///Number of times the account was escalated
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub escalate_count: core::option::Option<i64>,
-    ///Total number of reports on the account
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub report_count: core::option::Option<i64>,
-    ///Number of times the account was suspended
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub suspend_count: core::option::Option<i64>,
-    ///Number of times the account was taken down
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub takedown_count: core::option::Option<i64>,
-}
-pub type AccountStats = crate::types::Object<AccountStatsData>;
 ///Strike information for an account
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
@@ -285,6 +264,16 @@ pub type ModEventPriorityScore = crate::types::Object<ModEventPriorityScoreData>
 #[serde(rename_all = "camelCase")]
 pub struct ModEventReportData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub appeal_action_id: core::option::Option<i64>,
+    ///Action reference type recorded when this appeal was submitted.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub appeal_action_type: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub appeal_label: core::option::Option<String>,
+    ///Moderator who submitted this appeal on behalf of the affected account. Returned by moderator event APIs.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub appeal_submitted_by: core::option::Option<crate::types::string::Did>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub comment: core::option::Option<String>,
     ///Set to true if the reporter was muted from reporting at the time of the event. These reports won't impact the reviewState of the subject.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
@@ -317,6 +306,9 @@ pub struct ModEventReverseTakedownData {
     ///Number of strikes to subtract from the user's strike count. Usually set from the last policy infraction's severity.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub strike_count: core::option::Option<i64>,
+    ///When the strike should expire. If not provided, the strike never expires.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub strike_expires_at: core::option::Option<crate::types::string::Datetime>,
 }
 pub type ModEventReverseTakedown = crate::types::Object<ModEventReverseTakedownData>;
 ///Add/Remove a tag on a subject
@@ -493,36 +485,6 @@ pub struct RecordViewNotFoundData {
     pub uri: String,
 }
 pub type RecordViewNotFound = crate::types::Object<RecordViewNotFoundData>;
-///Statistics about a set of record subject items
-#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct RecordsStatsData {
-    ///Number of items that were appealed at least once
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub appealed_count: core::option::Option<i64>,
-    ///Number of items that were escalated at least once
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub escalated_count: core::option::Option<i64>,
-    ///Number of item currently in "reviewOpen" or "reviewEscalated" state
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub pending_count: core::option::Option<i64>,
-    ///Number of item currently in "reviewNone" or "reviewClosed" state
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub processed_count: core::option::Option<i64>,
-    ///Number of items that were reported at least once
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub reported_count: core::option::Option<i64>,
-    ///Total number of item in the set
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub subject_count: core::option::Option<i64>,
-    ///Number of item currently taken down
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub takendown_count: core::option::Option<i64>,
-    ///Cumulative sum of the number of reports on the items in the set
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub total_reports: core::option::Option<i64>,
-}
-pub type RecordsStats = crate::types::Object<RecordsStatsData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct RepoViewData {
@@ -688,9 +650,6 @@ pub type SubjectReviewState = String;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct SubjectStatusViewData {
-    ///Statistics related to the account subject
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub account_stats: core::option::Option<AccountStats>,
     ///Strike information for the account (account-level only)
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub account_strike: core::option::Option<AccountStrike>,
@@ -727,9 +686,6 @@ pub struct SubjectStatusViewData {
     ///Numeric value representing the level of priority. Higher score means higher priority.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub priority_score: core::option::Option<crate::types::LimitedU8<100u8>>,
-    ///Statistics related to the record subjects authored by the subject's account
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub records_stats: core::option::Option<RecordsStats>,
     pub review_state: SubjectReviewState,
     pub subject: crate::types::Union<SubjectStatusViewSubjectRefs>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

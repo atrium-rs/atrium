@@ -50,16 +50,30 @@ impl std::fmt::Display for Error {
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportActionData {
-    ///Target ALL reports on the subject
+    ///Target ALL reports on the subject. Excludes assigned and escalated reports.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub all: core::option::Option<bool>,
+    ///Target all eligible reports on the account and its owned subjects, including records, messages, and conversations. Only valid for account subjects and events that close reports. Excludes assigned, escalated, and actively assigned reports unless explicitly targeted by ID.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub all_owned: core::option::Option<bool>,
     ///Target specific report IDs
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub ids: core::option::Option<Vec<i64>>,
+    ///Set true when the report activities are created by an automated process.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub is_automated: core::option::Option<bool>,
     ///Note to send to reporter(s) when actioning their report
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub note: core::option::Option<String>,
-    ///Target reports matching these report types on the subject (fully qualified NSIDs)
+    ///Expands report targeting to include owned subjects of these types. Requires event subject to be an account. Mutually exclusive with `subjects`.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subject_types: core::option::Option<Vec<String>>,
+    ///Expands report targeting to include additional subjects. Requires event subject to be an account. Mutually exclusive with `subjectTypes`.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subjects: core::option::Option<
+        Vec<crate::types::Union<ReportActionSubjectsItem>>,
+    >,
+    ///Target reports matching these report types on the subject (fully qualified NSIDs). Excludes assigned and escalated reports.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub types: core::option::Option<Vec<String>>,
 }
@@ -171,6 +185,14 @@ pub enum InputEventRefs {
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "$type")]
 pub enum InputSubjectRefs {
+    #[serde(rename = "com.atproto.admin.defs#repoRef")]
+    ComAtprotoAdminDefsRepoRef(Box<crate::com::atproto::admin::defs::RepoRef>),
+    #[serde(rename = "com.atproto.repo.strongRef")]
+    ComAtprotoRepoStrongRefMain(Box<crate::com::atproto::repo::strong_ref::Main>),
+}
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "$type")]
+pub enum ReportActionSubjectsItem {
     #[serde(rename = "com.atproto.admin.defs#repoRef")]
     ComAtprotoAdminDefsRepoRef(Box<crate::com::atproto::admin::defs::RepoRef>),
     #[serde(rename = "com.atproto.repo.strongRef")]

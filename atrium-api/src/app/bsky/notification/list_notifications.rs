@@ -8,11 +8,13 @@ pub struct ParametersData {
     pub cursor: core::option::Option<String>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub limit: core::option::Option<crate::types::LimitedNonZeroU8<100u8>>,
+    ///Deprecated: this parameter is ignored.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub priority: core::option::Option<bool>,
     ///Notification reasons to include in response.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub reasons: core::option::Option<Vec<String>>,
+    ///Deprecated: this parameter is unsupported and will cause an error.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub seen_at: core::option::Option<crate::types::string::Datetime>,
 }
@@ -23,6 +25,7 @@ pub struct OutputData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub cursor: core::option::Option<String>,
     pub notifications: Vec<Notification>,
+    ///Deprecated: this field is no longer populated.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub priority: core::option::Option<bool>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

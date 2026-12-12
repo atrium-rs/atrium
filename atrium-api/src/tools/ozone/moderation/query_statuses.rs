@@ -48,21 +48,12 @@ pub struct ParametersData {
     pub last_reviewed_by: core::option::Option<crate::types::string::Did>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub limit: core::option::Option<crate::types::LimitedNonZeroU8<100u8>>,
-    ///If specified, only subjects that belong to an account that has at least this many suspensions will be returned.
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub min_account_suspend_count: core::option::Option<i64>,
     ///If specified, only subjects that have priority score value above the given value will be returned.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub min_priority_score: core::option::Option<crate::types::LimitedU8<100u8>>,
-    ///If specified, only subjects that belong to an account that has at least this many reported records will be returned.
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub min_reported_records_count: core::option::Option<i64>,
     ///If specified, only subjects that belong to an account that has at least this many active strikes will be returned.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub min_strike_count: core::option::Option<core::num::NonZeroU64>,
-    ///If specified, only subjects that belong to an account that has at least this many taken down records will be returned.
-    #[serde(skip_serializing_if = "core::option::Option::is_none")]
-    pub min_takendown_records_count: core::option::Option<i64>,
     ///When set to true, only muted subjects and reporters will be returned.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub only_muted: core::option::Option<bool>,
@@ -92,6 +83,7 @@ pub struct ParametersData {
     pub reviewed_before: core::option::Option<crate::types::string::Datetime>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub sort_direction: core::option::Option<String>,
+    ///The reportedRecordsCount and takendownRecordsCount values are deprecated and use lastReportedAt instead.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub sort_field: core::option::Option<String>,
     ///The subject to get the status for.

@@ -34,9 +34,147 @@ pub type External = crate::types::Object<ExternalData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewData {
+    ///Hydrated modality-specific data for the external embed, when available.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub data: core::option::Option<crate::types::Union<ViewDataRefs>>,
     pub external: ViewExternal,
 }
 pub type View = crate::types::Object<ViewData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewArticleData {
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_profiles: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_refs: core::option::Option<
+        Vec<crate::com::atproto::repo::strong_ref::Main>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub created_at: core::option::Option<crate::types::string::Datetime>,
+    pub description: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub image: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub like_count: core::option::Option<usize>,
+    ///Available profile previews. Selected deterministically by DID; not a ranking. Deprecated: use viewer.knownLikers instead.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub likers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    ///Best-effort provider domain for cosmetic attribution, such as pckt.blog. Not verified provenance.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub provider_id: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub publisher: core::option::Option<ViewArticlePublication>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub reading_time: core::option::Option<core::num::NonZeroU64>,
+    pub title: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub updated_at: core::option::Option<crate::types::string::Datetime>,
+    pub uri: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub viewer: core::option::Option<ViewArticleViewerState>,
+}
+pub type ViewArticle = crate::types::Object<ViewArticleData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewArticlePublicationData {
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_profiles: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_refs: core::option::Option<
+        Vec<crate::com::atproto::repo::strong_ref::Main>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub created_at: core::option::Option<crate::types::string::Datetime>,
+    pub description: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub image: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub logo: core::option::Option<String>,
+    ///Best-effort provider domain for cosmetic attribution, such as pckt.blog. Not verified provenance.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub provider_id: core::option::Option<String>,
+    ///Available profile previews. Selected deterministically by DID; not a ranking.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subscribers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subscription_count: core::option::Option<usize>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub theme: core::option::Option<ViewArticlePublicationTheme>,
+    pub title: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub updated_at: core::option::Option<crate::types::string::Datetime>,
+    pub uri: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub viewer: core::option::Option<ViewArticlePublicationViewerState>,
+}
+pub type ViewArticlePublication = crate::types::Object<ViewArticlePublicationData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewArticlePublicationThemeData {
+    ///Hex color string, if available. Example: '#ffffff'.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub accent: core::option::Option<String>,
+    ///Hex color string, if available. Example: '#ffffff'.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub accent_foreground: core::option::Option<String>,
+    ///Hex color string, if available. Example: '#ffffff'.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub background: core::option::Option<String>,
+    ///Hex color string, if available. Example: '#ffffff'.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub foreground: core::option::Option<String>,
+}
+pub type ViewArticlePublicationTheme = crate::types::Object<
+    ViewArticlePublicationThemeData,
+>;
+///Metadata about the requesting account's relationship with the subject publication. Only has meaningful content for authed requests.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewArticlePublicationViewerStateData {
+    ///Total number of accounts the requesting account follows that subscribed to the subject, including those in knownSubscribers.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_subscriber_count: core::option::Option<usize>,
+    ///Up to 3 accounts the requesting account follows that subscribed to the subject, newest first. Never includes the requesting account.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_subscribers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    ///The requesting account's site.standard.graph.subscription record for this publication, if subscribed.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub subscription: core::option::Option<String>,
+}
+pub type ViewArticlePublicationViewerState = crate::types::Object<
+    ViewArticlePublicationViewerStateData,
+>;
+///Metadata about the requesting account's relationship with the subject article. Only has meaningful content for authed requests.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewArticleViewerStateData {
+    ///Total number of accounts the requesting account follows that recommended the subject, including those in knownLikers.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_liker_count: core::option::Option<usize>,
+    ///Up to 3 accounts the requesting account follows that recommended the subject, newest first. Never includes the requesting account.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_likers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    ///The requesting account's site.standard.graph.recommend record for this article, if recommended.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub like: core::option::Option<String>,
+}
+pub type ViewArticleViewerState = crate::types::Object<ViewArticleViewerStateData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewExternalData {
@@ -90,13 +228,141 @@ pub type ViewExternalSource = crate::types::Object<ViewExternalSourceData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ViewExternalSourceThemeData {
+    #[serde(rename = "accentForegroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub accent_foreground_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "accentRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub accent_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "backgroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub background_rgb: core::option::Option<ColorRgb>,
+    #[serde(rename = "foregroundRGB")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub foreground_rgb: core::option::Option<ColorRgb>,
 }
 pub type ViewExternalSourceTheme = crate::types::Object<ViewExternalSourceThemeData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewGalleryData {
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_profiles: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_refs: core::option::Option<
+        Vec<crate::com::atproto::repo::strong_ref::Main>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub created_at: core::option::Option<crate::types::string::Datetime>,
+    pub description: String,
+    ///The media items in the gallery. Each item may be of a different type, but all types must be supported by the client.
+    pub items: Vec<crate::types::Union<ViewGalleryItemsItem>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub like_count: core::option::Option<usize>,
+    ///Available profile previews. Selected deterministically by DID; not a ranking. Deprecated: use viewer.knownLikers instead.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub likers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    ///Total number of gallery item backlinks, independent of the items included in this view.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub photo_count: core::option::Option<usize>,
+    ///Best-effort provider domain for cosmetic attribution, such as grain.social. Not verified provenance.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub provider_id: core::option::Option<String>,
+    pub title: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub updated_at: core::option::Option<crate::types::string::Datetime>,
+    pub uri: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub viewer: core::option::Option<ViewGalleryViewerState>,
+}
+pub type ViewGallery = crate::types::Object<ViewGalleryData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewGalleryImageData {
+    ///Alt text description of the image, for accessibility.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub alt: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aspect_ratio: core::option::Option<crate::app::bsky::embed::defs::AspectRatio>,
+    ///Fully-qualified URL where a large version of the image can be fetched. May or may not be the exact original blob. For example, CDN location provided by the App View.
+    pub fullsize: String,
+    ///Fully-qualified URL where a thumbnail of the image can be fetched. For example, CDN location provided by the App View.
+    pub thumbnail: String,
+}
+pub type ViewGalleryImage = crate::types::Object<ViewGalleryImageData>;
+///Metadata about the requesting account's relationship with the subject gallery. Only has meaningful content for authed requests.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewGalleryViewerStateData {
+    ///Total number of accounts the requesting account follows that favorited the subject, including those in knownLikers.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_liker_count: core::option::Option<usize>,
+    ///Up to 3 accounts the requesting account follows that favorited the subject, newest first. Never includes the requesting account.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub known_likers: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    ///The requesting account's social.grain.favorite record for this gallery, if favorited.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub like: core::option::Option<String>,
+}
+pub type ViewGalleryViewerState = crate::types::Object<ViewGalleryViewerStateData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct ViewLivestreamData {
+    ///True if the livestream is currently active at the time this view is served, false if it has ended.
+    pub active: bool,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_profiles: core::option::Option<
+        Vec<crate::app::bsky::actor::defs::ProfileViewBasic>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub associated_refs: core::option::Option<
+        Vec<crate::com::atproto::repo::strong_ref::Main>,
+    >,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub created_at: core::option::Option<crate::types::string::Datetime>,
+    pub description: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub ended_at: core::option::Option<crate::types::string::Datetime>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub image: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    ///When the livestream last reported that it was live. A livestream without endedAt is considered active until two minutes after its last heartbeat; clients can apply the same window to tell whether a cached view is still live.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub last_seen_at: core::option::Option<crate::types::string::Datetime>,
+    ///Best-effort provider domain for cosmetic attribution, such as stream.place. Not verified provenance.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub provider_id: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub started_at: core::option::Option<crate::types::string::Datetime>,
+    pub title: String,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub updated_at: core::option::Option<crate::types::string::Datetime>,
+    pub uri: String,
+}
+pub type ViewLivestream = crate::types::Object<ViewLivestreamData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "$type")]
+pub enum ViewDataRefs {
+    #[serde(rename = "app.bsky.embed.external#viewArticle")]
+    ViewArticle(Box<ViewArticle>),
+    #[serde(rename = "app.bsky.embed.external#viewArticlePublication")]
+    ViewArticlePublication(Box<ViewArticlePublication>),
+    #[serde(rename = "app.bsky.embed.external#viewGallery")]
+    ViewGallery(Box<ViewGallery>),
+    #[serde(rename = "app.bsky.embed.external#viewLivestream")]
+    ViewLivestream(Box<ViewLivestream>),
+}
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(tag = "$type")]
+pub enum ViewGalleryItemsItem {
+    #[serde(rename = "app.bsky.embed.external#viewGalleryImage")]
+    ViewGalleryImage(Box<ViewGalleryImage>),
+}

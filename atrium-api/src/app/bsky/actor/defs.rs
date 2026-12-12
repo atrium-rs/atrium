@@ -19,6 +19,9 @@ pub type BskyAppProgressGuide = crate::types::Object<BskyAppProgressGuideData>;
 pub struct BskyAppStatePrefData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub active_progress_guide: core::option::Option<BskyAppProgressGuide>,
+    ///Hide post view counts in the app. Defaults to false.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub hide_post_view_counts: core::option::Option<bool>,
     ///Indicates if the user is participating in the beta features program.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub is_beta_user: core::option::Option<bool>,
@@ -89,6 +92,9 @@ pub type HiddenPostsPref = crate::types::Object<HiddenPostsPrefData>;
 pub struct InterestsPrefData {
     ///A list of tags which describe the account owner's interests gathered during onboarding.
     pub tags: Vec<String>,
+    ///The timestamp when the account owner last updated their interests.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub updated_at: core::option::Option<crate::types::string::Datetime>,
 }
 pub type InterestsPref = crate::types::Object<InterestsPrefData>;
 ///The subject's followers whom you also follow
@@ -236,6 +242,23 @@ pub struct ProfileAssociatedGermData {
 pub type ProfileAssociatedGerm = crate::types::Object<ProfileAssociatedGermData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
+pub struct ProfileLinkViewData {
+    pub cid: crate::types::string::Cid,
+    ///Image URL for the destination site's icon.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub icon: core::option::Option<String>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub title: core::option::Option<String>,
+    ///The app.bsky.actor.link record, e.g. for reporting the link.
+    pub uri: String,
+    ///The link destination.
+    pub url: String,
+}
+pub type ProfileLinkView = crate::types::Object<ProfileLinkViewData>;
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
 pub struct ProfileViewData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub associated: core::option::Option<ProfileAssociated>,
@@ -326,6 +349,9 @@ pub struct ProfileViewDetailedData {
     >,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
+    ///The profile's links, in display order. Links that were taken down or don't resolve are left out.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub links: core::option::Option<Vec<ProfileLinkView>>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pinned_post: core::option::Option<crate::com::atproto::repo::strong_ref::Main>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
@@ -338,6 +364,7 @@ pub struct ProfileViewDetailedData {
     pub verification: core::option::Option<VerificationState>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub viewer: core::option::Option<ViewerState>,
+    ///Deprecated: use links instead.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub website: core::option::Option<String>,
 }

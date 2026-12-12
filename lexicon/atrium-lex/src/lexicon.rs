@@ -43,6 +43,7 @@ pub enum LexStringFormat {
     Language,
     Tid,
     RecordKey,
+    SpaceRef,
 }
 #[skip_serializing_none]
 #[derive(Debug, Serialize, Deserialize, PartialEq, Eq, Clone)]

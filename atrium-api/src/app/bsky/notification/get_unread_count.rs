@@ -4,6 +4,7 @@ pub const NSID: &str = "app.bsky.notification.getUnreadCount";
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ParametersData {
+    ///Deprecated: this parameter is ignored.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub priority: core::option::Option<bool>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

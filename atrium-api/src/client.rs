@@ -256,9 +256,12 @@ pub mod com {
             pub identity: identity::Service<T>,
             pub label: label::Service<T>,
             pub lexicon: lexicon::Service<T>,
+            pub managedspace: managedspace::Service<T>,
+            pub memberspace: memberspace::Service<T>,
             pub moderation: moderation::Service<T>,
             pub repo: repo::Service<T>,
             pub server: server::Service<T>,
+            pub space: space::Service<T>,
             pub sync: sync::Service<T>,
             pub temp: temp::Service<T>,
             pub(crate) _phantom: core::marker::PhantomData<T>,
@@ -299,6 +302,24 @@ pub mod com {
                 pub(crate) _phantom: core::marker::PhantomData<T>,
             }
         }
+        pub mod managedspace {
+            pub struct Service<T>
+            where
+                T: atrium_xrpc::XrpcClient + Send + Sync,
+            {
+                pub(crate) xrpc: std::sync::Arc<T>,
+                pub(crate) _phantom: core::marker::PhantomData<T>,
+            }
+        }
+        pub mod memberspace {
+            pub struct Service<T>
+            where
+                T: atrium_xrpc::XrpcClient + Send + Sync,
+            {
+                pub(crate) xrpc: std::sync::Arc<T>,
+                pub(crate) _phantom: core::marker::PhantomData<T>,
+            }
+        }
         pub mod moderation {
             pub struct Service<T>
             where
@@ -318,6 +339,15 @@ pub mod com {
             }
         }
         pub mod server {
+            pub struct Service<T>
+            where
+                T: atrium_xrpc::XrpcClient + Send + Sync,
+            {
+                pub(crate) xrpc: std::sync::Arc<T>,
+                pub(crate) _phantom: core::marker::PhantomData<T>,
+            }
+        }
+        pub mod space {
             pub struct Service<T>
             where
                 T: atrium_xrpc::XrpcClient + Send + Sync,
@@ -365,6 +395,7 @@ pub mod tools {
         {
             pub communication: communication::Service<T>,
             pub hosting: hosting::Service<T>,
+            pub inbox: inbox::Service<T>,
             pub moderation: moderation::Service<T>,
             pub queue: queue::Service<T>,
             pub report: report::Service<T>,
@@ -387,6 +418,15 @@ pub mod tools {
             }
         }
         pub mod hosting {
+            pub struct Service<T>
+            where
+                T: atrium_xrpc::XrpcClient + Send + Sync,
+            {
+                pub(crate) xrpc: std::sync::Arc<T>,
+                pub(crate) _phantom: core::marker::PhantomData<T>,
+            }
+        }
+        pub mod inbox {
             pub struct Service<T>
             where
                 T: atrium_xrpc::XrpcClient + Send + Sync,
@@ -1355,7 +1395,7 @@ where
             _phantom: core::marker::PhantomData,
         }
     }
-    ///Resolve one or more AT-URIs into the data needed to render an enhanced external embed. Returns `associatedRefs` (strongRefs to embed into a post's external.associatedRefs), the raw `associatedRecords`, and a hydrated `view`. The response is empty (`{}`) when no records were resolvable, or when validation determined the resolved records don't actually back the requested URL; clients should fall back to their own link-card rendering in that case and skip writing strongRefs to the post.
+    ///Resolve one AT-URI record into the data needed to render an enhanced external embed. The records are validated against the requested `url` before any view is built. When validation passes, returns `data`, `associatedRefs` (strongRefs to embed into a post's external.associatedRefs) and the raw `associatedRecords`, plus a legacy `view` for Standard.site records only. When validation fails, only `unverifiedAssociatedRefs` and `unverifiedAssociatedRecords` are returned and no view or data is built. The response is empty (`{}`) when no record URI was usable or the record could not be resolved; clients should fall back to their own link-card rendering in that case and skip writing strongRefs to the post.
     pub async fn get_embed_external_view(
         &self,
         params: crate::app::bsky::embed::get_embed_external_view::Parameters,
@@ -1716,6 +1756,36 @@ where
                 &atrium_xrpc::XrpcRequest {
                     method: http::Method::GET,
                     nsid: crate::app::bsky::feed::get_post_thread::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get the version history of a post. Only versions the AppView accepted as valid edits are included.
+    pub async fn get_post_versions(
+        &self,
+        params: crate::app::bsky::feed::get_post_versions::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::feed::get_post_versions::Output,
+        crate::app::bsky::feed::get_post_versions::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::feed::get_post_versions::NSID.into(),
                     parameters: Some(params),
                     input: None,
                     encoding: None,
@@ -2741,6 +2811,37 @@ where
             _phantom: core::marker::PhantomData,
         }
     }
+    ///[UNSTABLE - DO NOT USE THIS ENDPOINT WHILE THIS NOTE IS HERE] Enumerate notifications for the requesting account, pre-grouped for rendering. Supersedes listNotifications. Requires auth.
+    pub async fn get_grouped_notifications(
+        &self,
+        params: crate::app::bsky::notification::get_grouped_notifications::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::notification::get_grouped_notifications::Output,
+        crate::app::bsky::notification::get_grouped_notifications::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::notification::get_grouped_notifications::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
     ///Get notification-related preferences for an account. Requires auth.
     pub async fn get_preferences(
         &self,
@@ -3072,6 +3173,284 @@ where
                     nsid: crate::app::bsky::unspecced::get_age_assurance_state::NSID
                         .into(),
                     parameters: None,
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get an ordered skeleton of recommended Standard.site articles and Grain galleries. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereRecommendedActivity.
+    pub async fn get_atmosphere_activity_recommendations(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_activity_recommendations::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_activity_recommendations::Output,
+        crate::app::bsky::unspecced::get_atmosphere_activity_recommendations::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_activity_recommendations::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get curated Atmosphere apps. Authentication is optional; authenticated requests include viewer-specific profile state and known followers.
+    pub async fn get_atmosphere_apps(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_apps::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_apps::Output,
+        crate::app::bsky::unspecced::get_atmosphere_apps::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_apps::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a skeleton of recommended Atmosphere Explore articles. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereExploreTab
+    pub async fn get_atmosphere_explore_article_recommendations(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_explore_article_recommendations::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_explore_article_recommendations::Output,
+        crate::app::bsky::unspecced::get_atmosphere_explore_article_recommendations::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_explore_article_recommendations::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a skeleton of recommended Atmosphere Explore Grain galleries. Intended to be called and hydrated by app.bsky.unspecced.getAtmosphereExploreTab.
+    pub async fn get_atmosphere_explore_gallery_recommendations(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_explore_gallery_recommendations::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_explore_gallery_recommendations::Output,
+        crate::app::bsky::unspecced::get_atmosphere_explore_gallery_recommendations::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_explore_gallery_recommendations::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get Atmosphere Explore content. Articles and photo galleries are recommended when their algorithmic recommendations are enabled for the request, and curated otherwise; other sections are curated. Curated content is selected using the x-atproto-bsky-geo-country, x-atproto-bsky-geo-region, and x-atproto-bsky-topics request headers. Authentication is optional; authenticated requests include viewer-specific profile state.
+    pub async fn get_atmosphere_explore_tab(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_explore_tab::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_explore_tab::Output,
+        crate::app::bsky::unspecced::get_atmosphere_explore_tab::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_explore_tab::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get recommended Standard.site articles and Grain galleries for Atmosphere Activity in recommendation order. Authentication is optional. Unavailable items are omitted, so the response may contain fewer than the requested limit.
+    pub async fn get_atmosphere_recommended_activity(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_recommended_activity::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_recommended_activity::Output,
+        crate::app::bsky::unspecced::get_atmosphere_recommended_activity::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_recommended_activity::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a hydrated view of one Atmosphere record. Requires authentication. Without `cid` the latest version of the record is returned; with `cid` exactly that version is returned, never another. Dependencies of the record are always latest. Returns an empty object when the record is missing or not visible. When the record is visible but cannot produce a view, only the associations are returned.
+    pub async fn get_atmosphere_record_view(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_record_view::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_record_view::Output,
+        crate::app::bsky::unspecced::get_atmosphere_record_view::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_record_view::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get hydrated views and raw associations for multiple Atmosphere records. Requires authentication. Roots may be latest or pinned to exact CIDs; dependencies are always latest.
+    pub async fn get_atmosphere_record_views(
+        &self,
+        input: crate::app::bsky::unspecced::get_atmosphere_record_views::Input,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_record_views::Output,
+        crate::app::bsky::unspecced::get_atmosphere_record_views::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_record_views::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get the requesting account's Atmosphere activity timeline, pre-grouped for rendering. Requires auth.
+    pub async fn get_atmosphere_timeline_v2(
+        &self,
+        params: crate::app::bsky::unspecced::get_atmosphere_timeline_v2::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::app::bsky::unspecced::get_atmosphere_timeline_v2::Output,
+        crate::app::bsky::unspecced::get_atmosphere_timeline_v2::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::app::bsky::unspecced::get_atmosphere_timeline_v2::NSID
+                        .into(),
+                    parameters: Some(params),
                     input: None,
                     encoding: None,
                 },
@@ -5810,11 +6189,18 @@ where
             identity: com::atproto::identity::Service::new(std::sync::Arc::clone(&xrpc)),
             label: com::atproto::label::Service::new(std::sync::Arc::clone(&xrpc)),
             lexicon: com::atproto::lexicon::Service::new(std::sync::Arc::clone(&xrpc)),
+            managedspace: com::atproto::managedspace::Service::new(
+                std::sync::Arc::clone(&xrpc),
+            ),
+            memberspace: com::atproto::memberspace::Service::new(
+                std::sync::Arc::clone(&xrpc),
+            ),
             moderation: com::atproto::moderation::Service::new(
                 std::sync::Arc::clone(&xrpc),
             ),
             repo: com::atproto::repo::Service::new(std::sync::Arc::clone(&xrpc)),
             server: com::atproto::server::Service::new(std::sync::Arc::clone(&xrpc)),
+            space: com::atproto::space::Service::new(std::sync::Arc::clone(&xrpc)),
             sync: com::atproto::sync::Service::new(std::sync::Arc::clone(&xrpc)),
             temp: com::atproto::temp::Service::new(std::sync::Arc::clone(&xrpc)),
             _phantom: core::marker::PhantomData,
@@ -6644,6 +7030,147 @@ where
             .await?;
         match response {
             atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+}
+impl<T> com::atproto::managedspace::Service<T>
+where
+    T: atrium_xrpc::XrpcClient + Send + Sync,
+{
+    #[allow(unused_variables)]
+    pub(crate) fn new(xrpc: std::sync::Arc<T>) -> Self {
+        Self {
+            xrpc,
+            _phantom: core::marker::PhantomData,
+        }
+    }
+    ///Check an account's read and write access to a managed space. Called by the space host, implemented by the space's managing app. Requires service auth.
+    pub async fn check_access(
+        &self,
+        params: crate::com::atproto::managedspace::check_access::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::managedspace::check_access::Output,
+        crate::com::atproto::managedspace::check_access::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::managedspace::check_access::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+}
+impl<T> com::atproto::memberspace::Service<T>
+where
+    T: atrium_xrpc::XrpcClient + Send + Sync,
+{
+    #[allow(unused_variables)]
+    pub(crate) fn new(xrpc: std::sync::Arc<T>) -> Self {
+        Self {
+            xrpc,
+            _phantom: core::marker::PhantomData,
+        }
+    }
+    ///List the members of a space with a memberspace policy. Requires auth as the space authority, implemented by PDS.
+    pub async fn list_members(
+        &self,
+        params: crate::com::atproto::memberspace::list_members::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::memberspace::list_members::Output,
+        crate::com::atproto::memberspace::list_members::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::memberspace::list_members::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Add members to a space, or update existing members' access, in a single commit. Requires auth as the space authority, implemented by PDS.
+    pub async fn put_members(
+        &self,
+        input: crate::com::atproto::memberspace::put_members::Input,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::memberspace::put_members::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::memberspace::put_members::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Remove members from a space in a single commit. DIDs that are not members are ignored. Requires auth as the space authority, implemented by PDS.
+    pub async fn remove_members(
+        &self,
+        input: crate::com::atproto::memberspace::remove_members::Input,
+    ) -> atrium_xrpc::Result<
+        (),
+        crate::com::atproto::memberspace::remove_members::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::memberspace::remove_members::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
@@ -7622,6 +8149,36 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
+    ///Reserve a KEM key, for use with account creation. Its public key is published as the account's #atproto_kem verification method, which is used to establish shared secrets for spaces. Necessary so that a DID PLC operation can be constructed before the account exists. Counterpart to com.atproto.server.reserveSigningKey. Implemented by PDS.
+    pub async fn reserve_kem_key(
+        &self,
+        input: crate::com::atproto::server::reserve_kem_key::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::server::reserve_kem_key::Output,
+        crate::com::atproto::server::reserve_kem_key::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::server::reserve_kem_key::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
     ///Reserve a repo signing key, for use with account creation. Necessary so that a DID PLC update operation can be constructed during an account migraiton. Public and does not require auth; implemented by PDS. NOTE: this endpoint may change when full account migration is implemented.
     pub async fn reserve_signing_key(
         &self,
@@ -7725,6 +8282,835 @@ where
                 &atrium_xrpc::XrpcRequest {
                     method: http::Method::POST,
                     nsid: crate::com::atproto::server::update_email::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+}
+impl<T> com::atproto::space::Service<T>
+where
+    T: atrium_xrpc::XrpcClient + Send + Sync,
+{
+    #[allow(unused_variables)]
+    pub(crate) fn new(xrpc: std::sync::Arc<T>) -> Self {
+        Self {
+            xrpc,
+            _phantom: core::marker::PhantomData,
+        }
+    }
+    ///Apply a batch transaction of creates, updates, and deletes to a space repo. Requires auth, implemented by PDS.
+    pub async fn apply_writes(
+        &self,
+        input: crate::com::atproto::space::apply_writes::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::apply_writes::Output,
+        crate::com::atproto::space::apply_writes::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::apply_writes::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Authorize syncing a space, returning a new credential for reading data across it and the space's current revision, and optionally registering for notifications of updates to it. Depending on the space's policy, a delegation token and/or client attestation may be required. Implemented by the space host.
+    pub async fn authorize_space_sync(
+        &self,
+        input: crate::com::atproto::space::authorize_space_sync::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::authorize_space_sync::Output,
+        crate::com::atproto::space::authorize_space_sync::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::authorize_space_sync::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Delete all records in the authenticated account's space repo. In the space authority's repo, records published from the space's configuration (such as its policy) are kept. Requires auth, implemented by PDS.
+    pub async fn clear_records(
+        &self,
+        input: crate::com::atproto::space::clear_records::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::clear_records::Output,
+        crate::com::atproto::space::clear_records::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::clear_records::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Confirm a new notification registration. Called by the space host on an endpoint passed to authorizeSpaceSync, before registering it. The syncing service checks that it issued the token for the space, and echoes back the challenge.
+    pub async fn confirm_registration(
+        &self,
+        input: crate::com::atproto::space::confirm_registration::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::confirm_registration::Output,
+        crate::com::atproto::space::confirm_registration::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::confirm_registration::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Create a single new record in a space repo. Requires auth, implemented by PDS.
+    pub async fn create_record(
+        &self,
+        input: crate::com::atproto::space::create_record::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::create_record::Output,
+        crate::com::atproto::space::create_record::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::create_record::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Create a new space, with the authenticated account as its authority. Requires auth, implemented by PDS.
+    pub async fn create_space(
+        &self,
+        input: crate::com::atproto::space::create_space::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::create_space::Output,
+        crate::com::atproto::space::create_space::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::create_space::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Delete a record from a space repo, or ensure it doesn't exist. Requires auth, implemented by PDS.
+    pub async fn delete_record(
+        &self,
+        input: crate::com::atproto::space::delete_record::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::delete_record::Output,
+        crate::com::atproto::space::delete_record::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::delete_record::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Delete a space, along with the authority's space repo. Requires auth as the space authority, implemented by PDS.
+    pub async fn delete_space(
+        &self,
+        input: crate::com::atproto::space::delete_space::Input,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::delete_space::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::delete_space::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Export a space's state, such as its policy and member list, as a STAR file for account migration. Requires auth as the space authority, implemented by PDS.
+    pub async fn export_space_meta(
+        &self,
+        params: crate::com::atproto::space::export_space_meta::Parameters,
+    ) -> atrium_xrpc::Result<
+        Vec<u8>,
+        crate::com::atproto::space::export_space_meta::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::export_space_meta::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(bytes) => Ok(bytes),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a blob referenced by a record in a space repo. Returns the full blob as originally uploaded. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn get_blob(
+        &self,
+        params: crate::com::atproto::space::get_blob::Parameters,
+    ) -> atrium_xrpc::Result<Vec<u8>, crate::com::atproto::space::get_blob::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_blob::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(bytes) => Ok(bytes),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a delegation token for a space, to exchange with the space host for a space credential. Requires auth, implemented by PDS.
+    pub async fn get_delegation_token(
+        &self,
+        params: crate::com::atproto::space::get_delegation_token::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::get_delegation_token::Output,
+        crate::com::atproto::space::get_delegation_token::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_delegation_token::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get the current commit of a space repo. Responses are authenticated with a MAC. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn get_latest_commit(
+        &self,
+        params: crate::com::atproto::space::get_latest_commit::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::get_latest_commit::Output,
+        crate::com::atproto::space::get_latest_commit::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_latest_commit::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a single record from a space repo. Responses are authenticated with a MAC. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn get_record(
+        &self,
+        params: crate::com::atproto::space::get_record::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::get_record::Output,
+        crate::com::atproto::space::get_record::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_record::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Download a space repo as a STAR file. Responses are authenticated with a MAC. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn get_repo(
+        &self,
+        params: crate::com::atproto::space::get_repo::Parameters,
+    ) -> atrium_xrpc::Result<Vec<u8>, crate::com::atproto::space::get_repo::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_repo::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(bytes) => Ok(bytes),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a space and its policy. Requires auth as the space authority, implemented by PDS.
+    pub async fn get_space(
+        &self,
+        params: crate::com::atproto::space::get_space::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::get_space::Output,
+        crate::com::atproto::space::get_space::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::get_space::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Import the authenticated account's space repo from a STAR file, for account migration. If the account is the space's authority, the space must first be imported with importSpaceMeta. Requires auth, implemented by PDS.
+    pub async fn import_repo(
+        &self,
+        input: Vec<u8>,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::import_repo::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                Vec<u8>,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::import_repo::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Bytes(input)),
+                    encoding: Some(String::from("application/vnd.dasl.star")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Import a space's state from an archive produced by exportSpaceMeta, for account migration. Must be called before importing the authority's space repo with importRepo. Requires auth as the space authority, implemented by PDS.
+    pub async fn import_space_meta(
+        &self,
+        input: Vec<u8>,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::import_space_meta::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                Vec<u8>,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::import_space_meta::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Bytes(input)),
+                    encoding: Some(String::from("application/vnd.dasl.star")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List blob CIDs referenced by records in a space repo. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn list_blobs(
+        &self,
+        params: crate::com::atproto::space::list_blobs::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::list_blobs::Output,
+        crate::com::atproto::space::list_blobs::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::list_blobs::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List records in a space repo, optionally filtered by collection. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn list_records(
+        &self,
+        params: crate::com::atproto::space::list_records::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::list_records::Output,
+        crate::com::atproto::space::list_records::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::list_records::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List operations on a space repo after a given revision. Used for incremental sync. Hosts may truncate the log, so use getRepo for a full sync. Responses are authenticated with a MAC. Requires auth as the repo's account or with a space credential; implemented by PDS.
+    pub async fn list_repo_ops(
+        &self,
+        params: crate::com::atproto::space::list_repo_ops::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::list_repo_ops::Output,
+        crate::com::atproto::space::list_repo_ops::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::list_repo_ops::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List spaces that the authenticated account has written to or is the authority for. Requires auth, implemented by PDS.
+    pub async fn list_spaces(
+        &self,
+        params: crate::com::atproto::space::list_spaces::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::list_spaces::Output,
+        crate::com::atproto::space::list_spaces::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::list_spaces::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List the repos in a space's writer set, with the latest known state of each: its current revision, or its removal from the writer set. Requires a space credential, implemented by the space host.
+    pub async fn list_writers(
+        &self,
+        params: crate::com::atproto::space::list_writers::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::list_writers::Output,
+        crate::com::atproto::space::list_writers::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::com::atproto::space::list_writers::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Notify a repo host that space credentials have been revoked. Sent by the space host. Requires service auth, implemented by PDS.
+    pub async fn notify_credentials_revoked(
+        &self,
+        input: crate::com::atproto::space::notify_credentials_revoked::Input,
+    ) -> atrium_xrpc::Result<
+        (),
+        crate::com::atproto::space::notify_credentials_revoked::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::notify_credentials_revoked::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Notify the space host that a space repo has been updated. Sent by repo hosts, with service auth.
+    pub async fn notify_repo_update(
+        &self,
+        input: crate::com::atproto::space::notify_repo_update::Input,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::notify_repo_update::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::notify_repo_update::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Notify a syncing service of an update to a space. Sent by the space host to the notification endpoint registered through authorizeSpaceSync.
+    pub async fn notify_space_update(
+        &self,
+        input: crate::com::atproto::space::notify_space_update::Input,
+    ) -> atrium_xrpc::Result<
+        (),
+        crate::com::atproto::space::notify_space_update::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::notify_space_update::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Write a record in a space repo, creating or updating it as needed. Requires auth, implemented by PDS.
+    pub async fn put_record(
+        &self,
+        input: crate::com::atproto::space::put_record::Input,
+    ) -> atrium_xrpc::Result<
+        crate::com::atproto::space::put_record::Output,
+        crate::com::atproto::space::put_record::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::put_record::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Remove an account from a space's writer set, as returned by listWriters. The removal is sent to registered syncers. The account is added back if it makes another authorized write to the space. Does nothing if the account is not in the writer set. Requires auth as the space authority, implemented by PDS.
+    pub async fn remove_writer(
+        &self,
+        input: crate::com::atproto::space::remove_writer::Input,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::remove_writer::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::remove_writer::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Bytes(_) => Ok(()),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Replace the policy of a space. Changing to a different policy type discards state held by the previous policy, such as a member list. Requires auth as the space authority, implemented by PDS.
+    pub async fn update_space(
+        &self,
+        input: crate::com::atproto::space::update_space::Input,
+    ) -> atrium_xrpc::Result<(), crate::com::atproto::space::update_space::Error> {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                (),
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::com::atproto::space::update_space::NSID.into(),
                     parameters: None,
                     input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
                     encoding: Some(String::from("application/json")),
@@ -8428,6 +9814,7 @@ where
                 std::sync::Arc::clone(&xrpc),
             ),
             hosting: tools::ozone::hosting::Service::new(std::sync::Arc::clone(&xrpc)),
+            inbox: tools::ozone::inbox::Service::new(std::sync::Arc::clone(&xrpc)),
             moderation: tools::ozone::moderation::Service::new(
                 std::sync::Arc::clone(&xrpc),
             ),
@@ -8628,6 +10015,439 @@ where
     }
 }
 #[cfg(feature = "namespace-toolsozone")]
+impl<T> tools::ozone::inbox::Service<T>
+where
+    T: atrium_xrpc::XrpcClient + Send + Sync,
+{
+    #[allow(unused_variables)]
+    pub(crate) fn new(xrpc: std::sync::Arc<T>) -> Self {
+        Self {
+            xrpc,
+            _phantom: core::marker::PhantomData,
+        }
+    }
+    pub async fn ack_push_notifications(
+        &self,
+        input: crate::tools::ozone::inbox::ack_push_notifications::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::ack_push_notifications::Output,
+        crate::tools::ozone::inbox::ack_push_notifications::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::inbox::ack_push_notifications::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Appeal a moderation action affecting the user's account or content.
+    pub async fn appeal_actioned_subject(
+        &self,
+        input: crate::tools::ozone::inbox::appeal_actioned_subject::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::appeal_actioned_subject::Output,
+        crate::tools::ozone::inbox::appeal_actioned_subject::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::inbox::appeal_actioned_subject::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    pub async fn claim_push_notifications(
+        &self,
+        input: crate::tools::ozone::inbox::claim_push_notifications::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::claim_push_notifications::Output,
+        crate::tools::ozone::inbox::claim_push_notifications::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::inbox::claim_push_notifications::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get the authenticated account's current standing with this moderation service.
+    pub async fn get_account_status(
+        &self,
+        params: crate::tools::ozone::inbox::get_account_status::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_account_status::Output,
+        crate::tools::ozone::inbox::get_account_status::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_account_status::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a subject belonging to the authenticated account, including its moderation action history from this moderation service.
+    pub async fn get_actioned_subject(
+        &self,
+        params: crate::tools::ozone::inbox::get_actioned_subject::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_actioned_subject::Output,
+        crate::tools::ozone::inbox::get_actioned_subject::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_actioned_subject::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get moderation push notification preferences for report outcomes, account actions, and labeling. Returns all three categories, defaulting to enabled for an account without saved preferences.
+    pub async fn get_notification_preferences(
+        &self,
+        params: crate::tools::ozone::inbox::get_notification_preferences::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_notification_preferences::Output,
+        crate::tools::ozone::inbox::get_notification_preferences::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_notification_preferences::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    pub async fn get_push_preference(
+        &self,
+        params: crate::tools::ozone::inbox::get_push_preference::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_push_preference::Output,
+        crate::tools::ozone::inbox::get_push_preference::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_push_preference::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get a moderation report submitted by the authenticated account to this moderation service.
+    pub async fn get_report(
+        &self,
+        params: crate::tools::ozone::inbox::get_report::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_report::Output,
+        crate::tools::ozone::inbox::get_report::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_report::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    pub async fn get_unread_count(
+        &self,
+        params: crate::tools::ozone::inbox::get_unread_count::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::get_unread_count::Output,
+        crate::tools::ozone::inbox::get_unread_count::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::get_unread_count::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List subjects belonging to the authenticated account that have moderation actions from this moderation service.
+    pub async fn list_actioned_subjects(
+        &self,
+        params: crate::tools::ozone::inbox::list_actioned_subjects::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::list_actioned_subjects::Output,
+        crate::tools::ozone::inbox::list_actioned_subjects::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::list_actioned_subjects::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    pub async fn list_notifications(
+        &self,
+        params: crate::tools::ozone::inbox::list_notifications::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::list_notifications::Output,
+        crate::tools::ozone::inbox::list_notifications::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::list_notifications::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List moderation reports submitted by the authenticated account to this moderation service.
+    pub async fn list_reports(
+        &self,
+        params: crate::tools::ozone::inbox::list_reports::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::list_reports::Output,
+        crate::tools::ozone::inbox::list_reports::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::inbox::list_reports::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Update the authenticated account's moderation push notification preferences. Only provided categories are updated; omitted categories retain their values. At least one category must be provided. Returns all three preferences. These preferences do not hide in-app inbox activity.
+    pub async fn put_notification_preferences(
+        &self,
+        input: crate::tools::ozone::inbox::put_notification_preferences::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::put_notification_preferences::Output,
+        crate::tools::ozone::inbox::put_notification_preferences::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::inbox::put_notification_preferences::NSID
+                        .into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    pub async fn update_seen(
+        &self,
+        input: crate::tools::ozone::inbox::update_seen::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::inbox::update_seen::Output,
+        crate::tools::ozone::inbox::update_seen::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::inbox::update_seen::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+}
+#[cfg(feature = "namespace-toolsozone")]
 impl<T> tools::ozone::moderation::Service<T>
 where
     T: atrium_xrpc::XrpcClient + Send + Sync,
@@ -8692,6 +10512,67 @@ where
                     parameters: None,
                     input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
                     encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Take a moderation action on multiple subjects at once. Each subject is processed independently; failures are listed in failedEvents. Only the listed event types are supported.
+    pub async fn emit_events(
+        &self,
+        input: crate::tools::ozone::moderation::emit_events::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::moderation::emit_events::Output,
+        crate::tools::ozone::moderation::emit_events::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::moderation::emit_events::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get private preferences for an account. Requires moderator or admin auth.
+    pub async fn get_account_preferences(
+        &self,
+        params: crate::tools::ozone::moderation::get_account_preferences::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::moderation::get_account_preferences::Output,
+        crate::tools::ozone::moderation::get_account_preferences::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::moderation::get_account_preferences::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
                 },
             )
             .await?;
@@ -9136,7 +11017,7 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
-    ///Create a new moderation queue. A queue can have optional matching criteria that ozone's queue router will use to match reports. A queue with no criteria must have reports assigned to it manually via (1) `modTool.meta.queueId` in `tools.ozone.moderation.emitEvent` or (2) `tools.ozone.report.reassignQueue`.
+    ///Create a new moderation queue. A queue with omitted or empty subjectTypes or reportTypes must have reports assigned to it manually via (1) `modTool.meta.queueId` in `tools.ozone.moderation.emitEvent` or (2) `tools.ozone.report.reassignQueue`.
     pub async fn create_queue(
         &self,
         input: crate::tools::ozone::queue::create_queue::Input,
@@ -9386,7 +11267,7 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
-    ///Close all reports on a subject matching the given criteria. Reports whose current status does not permit a transition to closed are skipped silently. Intended for automated flows that resolve reports without taking action on the subject.
+    ///Close eligible reports on a subject matching the given criteria, optionally linking an existing moderation action. Assigned, escalated, and actively assigned reports are excluded unless explicitly targeted by reportId. Reports whose current status does not permit a transition to closed are skipped silently.
     pub async fn close_reports(
         &self,
         input: crate::tools::ozone::report::close_reports::Input,
@@ -9536,7 +11417,7 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
-    ///Get live report statistics from the past 24 hours. Filter by queue, moderator, or report type. Omit all parameters for aggregate stats.
+    ///Get live report statistics for the current UTC calendar day. Filter by queue, moderator, or report type. Omit all parameters for aggregate stats.
     pub async fn get_live_stats(
         &self,
         params: crate::tools::ozone::report::get_live_stats::Parameters,
@@ -9585,6 +11466,37 @@ where
                 &atrium_xrpc::XrpcRequest {
                     method: http::Method::GET,
                     nsid: crate::tools::ozone::report::get_report::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///Get additional details for a stat group. Omit all group selectors for aggregate details.
+    pub async fn get_stat_group_details(
+        &self,
+        params: crate::tools::ozone::report::get_stat_group_details::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::report::get_stat_group_details::Output,
+        crate::tools::ozone::report::get_stat_group_details::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::report::get_stat_group_details::NSID
+                        .into(),
                     parameters: Some(params),
                     input: None,
                     encoding: None,
@@ -9656,6 +11568,37 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
+    ///Read authorized moderator events and report activity in one chronological history.
+    pub async fn query_moderator_activity(
+        &self,
+        params: crate::tools::ozone::report::query_moderator_activity::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::report::query_moderator_activity::Output,
+        crate::tools::ozone::report::query_moderator_activity::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::report::query_moderator_activity::NSID
+                        .into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
     ///View moderation reports. Reports are individual instances of content being reported, as opposed to subject statuses which aggregate reports at the subject level.
     pub async fn query_reports(
         &self,
@@ -9716,7 +11659,7 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
-    ///Recompute report statistics for a date range. Useful for backfilling after failures or data corrections.
+    ///Recompute report statistics for a date range.
     pub async fn refresh_stats(
         &self,
         input: crate::tools::ozone::report::refresh_stats::Input,
@@ -9909,6 +11852,36 @@ where
             _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
+    ///Replace stored rules for one source from a complete snapshot. Existing rules owned by another source remain unchanged.
+    pub async fn sync_source(
+        &self,
+        input: crate::tools::ozone::safelink::sync_source::Input,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::safelink::sync_source::Output,
+        crate::tools::ozone::safelink::sync_source::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                _,
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::POST,
+                    nsid: crate::tools::ozone::safelink::sync_source::NSID.into(),
+                    parameters: None,
+                    input: Some(atrium_xrpc::InputDataOrBytes::Data(input)),
+                    encoding: Some(String::from("application/json")),
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
     ///Update an existing URL safety rule
     pub async fn update_rule(
         &self,
@@ -9950,6 +11923,34 @@ where
         Self {
             xrpc,
             _phantom: core::marker::PhantomData,
+        }
+    }
+    pub async fn get_capabilities(
+        &self,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::server::get_capabilities::Output,
+        crate::tools::ozone::server::get_capabilities::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                (),
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::server::get_capabilities::NSID.into(),
+                    parameters: None,
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
         }
     }
     ///Get details about ozone's server configuration.
@@ -10464,6 +12465,36 @@ where
                 &atrium_xrpc::XrpcRequest {
                     method: http::Method::GET,
                     nsid: crate::tools::ozone::team::list_members::NSID.into(),
+                    parameters: Some(params),
+                    input: None,
+                    encoding: None,
+                },
+            )
+            .await?;
+        match response {
+            atrium_xrpc::OutputDataOrBytes::Data(data) => Ok(data),
+            _ => Err(atrium_xrpc::Error::UnexpectedResponseType),
+        }
+    }
+    ///List recent active team members, ordered by latest activity.
+    pub async fn list_online_members(
+        &self,
+        params: crate::tools::ozone::team::list_online_members::Parameters,
+    ) -> atrium_xrpc::Result<
+        crate::tools::ozone::team::list_online_members::Output,
+        crate::tools::ozone::team::list_online_members::Error,
+    > {
+        let response = self
+            .xrpc
+            .send_xrpc::<
+                _,
+                (),
+                _,
+                _,
+            >(
+                &atrium_xrpc::XrpcRequest {
+                    method: http::Method::GET,
+                    nsid: crate::tools::ozone::team::list_online_members::NSID.into(),
                     parameters: Some(params),
                     input: None,
                     encoding: None,

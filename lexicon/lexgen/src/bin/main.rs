@@ -5,8 +5,9 @@ use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
 struct Args {
-    #[arg(short, long)]
-    lexdir: PathBuf,
+    /// Directory to read lexicon schemas from (repeatable)
+    #[arg(short, long, required = true)]
+    lexdir: Vec<PathBuf>,
     #[arg(short, long, default_value = "../atrium-api/src")]
     outdir: PathBuf,
 }

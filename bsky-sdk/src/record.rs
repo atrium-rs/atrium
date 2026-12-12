@@ -205,6 +205,11 @@ record_impl!(
     atrium_api::app::bsky::actor::content_visibility_declaration::RecordData
 );
 record_impl!(
+    atrium_api::app::bsky::actor::Link,
+    atrium_api::app::bsky::actor::link::Record,
+    atrium_api::app::bsky::actor::link::RecordData
+);
+record_impl!(
     atrium_api::app::bsky::actor::Profile,
     atrium_api::app::bsky::actor::profile::Record,
     atrium_api::app::bsky::actor::profile::RecordData
@@ -263,6 +268,11 @@ record_impl!(
     atrium_api::app::bsky::graph::Listitem,
     atrium_api::app::bsky::graph::listitem::Record,
     atrium_api::app::bsky::graph::listitem::RecordData
+);
+record_impl!(
+    atrium_api::app::bsky::graph::Referencelistoptout,
+    atrium_api::app::bsky::graph::referencelistoptout::Record,
+    atrium_api::app::bsky::graph::referencelistoptout::RecordData
 );
 record_impl!(
     atrium_api::app::bsky::graph::Starterpack,
@@ -353,6 +363,7 @@ mod tests {
             display_name: None,
             joined_via_starter_pack: None,
             labels: None,
+            links: None,
             pinned_post: None,
             pronouns: None,
             website: None,
@@ -375,6 +386,21 @@ mod tests {
             RecordKey::new("somerkey".into()).unwrap(),
         )
         .await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn space_record_is_not_created_in_the_repository() -> Result<()> {
+        let agent = BskyAtpAgentBuilder::new(MockClient).store(MockSessionStore).build().await?;
+        // The mock would answer a createRecord request successfully, so an error proves that
+        // none was sent.
+        let result = agent
+            .create_record(atrium_api::com::atproto::memberspace::member::RecordData {
+                read: true,
+                write: false,
+            })
+            .await;
+        assert!(matches!(result, Err(Error::SpaceRecord("com.atproto.memberspace.member"))));
         Ok(())
     }
 

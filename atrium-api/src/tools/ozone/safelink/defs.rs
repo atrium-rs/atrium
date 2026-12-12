@@ -17,6 +17,9 @@ pub struct EventData {
     pub id: i64,
     pub pattern: PatternType,
     pub reason: ReasonType,
+    ///Source of the decision
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///The URL that this rule applies to
     pub url: String,
 }
@@ -24,7 +27,7 @@ pub type Event = crate::types::Object<EventData>;
 pub type EventType = String;
 pub type PatternType = String;
 pub type ReasonType = String;
-///Input for creating a URL safety rule
+///An active URL safety rule
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct UrlRuleData {
@@ -38,6 +41,9 @@ pub struct UrlRuleData {
     pub created_by: crate::types::string::Did,
     pub pattern: PatternType,
     pub reason: ReasonType,
+    ///Source of the rule
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///Timestamp when the rule was last updated
     pub updated_at: crate::types::string::Datetime,
     ///The URL or domain to apply the rule to

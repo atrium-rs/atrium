@@ -23,11 +23,15 @@ pub struct RecordData {
     ///Self-label values, specific to the Bluesky application, on the overall account.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub labels: core::option::Option<crate::types::Union<RecordLabelsRefs>>,
+    ///Links shown on the profile, in display order. Each ref points to an app.bsky.actor.link record in this repo.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub links: core::option::Option<Vec<crate::com::atproto::repo::strong_ref::Main>>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pinned_post: core::option::Option<crate::com::atproto::repo::strong_ref::Main>,
     ///Free-form pronouns text.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pronouns: core::option::Option<String>,
+    ///Deprecated: use links instead.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub website: core::option::Option<String>,
 }

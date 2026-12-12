@@ -13,6 +13,7 @@ pub mod get_feed_skeleton;
 pub mod get_likes;
 pub mod get_list_feed;
 pub mod get_post_thread;
+pub mod get_post_versions;
 pub mod get_posts;
 pub mod get_quotes;
 pub mod get_reposted_by;

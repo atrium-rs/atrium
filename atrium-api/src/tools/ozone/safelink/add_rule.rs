@@ -13,6 +13,9 @@ pub struct InputData {
     pub created_by: core::option::Option<crate::types::string::Did>,
     pub pattern: crate::tools::ozone::safelink::defs::PatternType,
     pub reason: crate::tools::ozone::safelink::defs::ReasonType,
+    ///Source of the rule
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///The URL or domain to apply the rule to
     pub url: String,
 }
@@ -25,6 +28,8 @@ pub enum Error {
     InvalidUrl(Option<String>),
     ///A rule for this URL/domain already exists
     RuleAlreadyExists(Option<String>),
+    ///A rule for this URL/domain is owned by another source
+    RuleSourceConflict(Option<String>),
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, _f: &mut std::fmt::Formatter) -> std::fmt::Result {
@@ -37,6 +42,12 @@ impl std::fmt::Display for Error {
             }
             Error::RuleAlreadyExists(msg) => {
                 write!(_f, "RuleAlreadyExists")?;
+                if let Some(msg) = msg {
+                    write!(_f, ": {msg}")?;
+                }
+            }
+            Error::RuleSourceConflict(msg) => {
+                write!(_f, "RuleSourceConflict")?;
                 if let Some(msg) = msg {
                     write!(_f, ": {msg}")?;
                 }

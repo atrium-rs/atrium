@@ -15,9 +15,15 @@ pub struct InputData {
     pub name: core::option::Option<String>,
     ///ID of the queue to update
     pub queue_id: i64,
+    ///Labels to recommend for this queue and use as fallback appeal routing mappings
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub recommended_labels: core::option::Option<Vec<String>>,
     ///Policy keys to recommend when actioning reports in this queue
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub recommended_policies: core::option::Option<Vec<String>>,
+    ///Admins can always list this queue and browse its reports. Other roles require an active queue assignment. Individual report and moderation event access is unchanged.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub strict_access: core::option::Option<bool>,
 }
 pub type Input = crate::types::Object<InputData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
@@ -31,12 +37,20 @@ pub type Output = crate::types::Object<OutputData>;
 pub enum Error {
     ///One or more recommended policy keys do not exist in the configured policy list
     InvalidRecommendedPolicies(Option<String>),
+    ///The queue configuration conflicts with an existing queue
+    ConflictingQueue(Option<String>),
 }
 impl std::fmt::Display for Error {
     fn fmt(&self, _f: &mut std::fmt::Formatter) -> std::fmt::Result {
         match self {
             Error::InvalidRecommendedPolicies(msg) => {
                 write!(_f, "InvalidRecommendedPolicies")?;
+                if let Some(msg) = msg {
+                    write!(_f, ": {msg}")?;
+                }
+            }
+            Error::ConflictingQueue(msg) => {
+                write!(_f, "ConflictingQueue")?;
                 if let Some(msg) = msg {
                     write!(_f, ": {msg}")?;
                 }

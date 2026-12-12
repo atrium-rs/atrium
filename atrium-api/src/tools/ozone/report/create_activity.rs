@@ -15,6 +15,9 @@ pub struct InputData {
     ///Set true when this activity is triggered by an automated process. Defaults to false.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub is_automated: core::option::Option<bool>,
+    ///Optional metadata for the report activities. Lifecycle and resolution fields are controlled by the service.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub meta: core::option::Option<crate::types::Unknown>,
     ///Optional public-facing note, potentially visible to the reporter.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub public_note: core::option::Option<String>,

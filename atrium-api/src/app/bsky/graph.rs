@@ -25,6 +25,7 @@ pub mod listitem;
 pub mod mute_actor;
 pub mod mute_actor_list;
 pub mod mute_thread;
+pub mod referencelistoptout;
 pub mod search_starter_packs;
 pub mod search_starter_packs_v2;
 pub mod starterpack;
@@ -61,6 +62,12 @@ pub struct Listitem;
 impl crate::types::Collection for Listitem {
     const NSID: &'static str = "app.bsky.graph.listitem";
     type Record = listitem::Record;
+}
+#[derive(Debug)]
+pub struct Referencelistoptout;
+impl crate::types::Collection for Referencelistoptout {
+    const NSID: &'static str = "app.bsky.graph.referencelistoptout";
+    type Record = referencelistoptout::Record;
 }
 #[derive(Debug)]
 pub struct Starterpack;

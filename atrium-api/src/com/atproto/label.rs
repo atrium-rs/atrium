@@ -2,4 +2,11 @@
 //!Definitions for the `com.atproto.label` namespace.
 pub mod defs;
 pub mod query_labels;
+pub mod record;
 pub mod subscribe_labels;
+#[derive(Debug)]
+pub struct Record;
+impl crate::types::Collection for Record {
+    const NSID: &'static str = "com.atproto.label.record";
+    type Record = record::Record;
+}

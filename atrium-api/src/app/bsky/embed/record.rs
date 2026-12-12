@@ -40,6 +40,9 @@ pub type ViewNotFound = crate::types::Object<ViewNotFoundData>;
 pub struct ViewRecordData {
     pub author: crate::app::bsky::actor::defs::ProfileViewBasic,
     pub cid: crate::types::string::Cid,
+    ///Present if the record has been edited. Timestamp when the current version of the record was indexed. indexedAt is unchanged by edits.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub edited_at: core::option::Option<crate::types::string::Datetime>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub embeds: core::option::Option<Vec<crate::types::Union<ViewRecordEmbedsItem>>>,
     pub indexed_at: crate::types::string::Datetime,
@@ -47,6 +50,12 @@ pub struct ViewRecordData {
     pub labels: core::option::Option<Vec<crate::com::atproto::label::defs::Label>>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub like_count: core::option::Option<i64>,
+    ///The total number of posts in the contiguous OP thread that this post belongs to. Only present when this post is part of the OP thread.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub op_thread_post_count: core::option::Option<i64>,
+    ///The 1-indexed position of this post within the contiguous OP thread. Only present when this post is part of the OP thread.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub op_thread_post_index: core::option::Option<i64>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub quote_count: core::option::Option<i64>,
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
