@@ -195,24 +195,9 @@ macro_rules! record_impl {
 }
 
 record_impl!(
-    atrium_api::com::atproto::label::Record,
-    atrium_api::com::atproto::label::record::Record,
-    atrium_api::com::atproto::label::record::RecordData
-);
-record_impl!(
     atrium_api::com::atproto::lexicon::Schema,
     atrium_api::com::atproto::lexicon::schema::Record,
     atrium_api::com::atproto::lexicon::schema::RecordData
-);
-record_impl!(
-    atrium_api::com::atproto::memberspace::Member,
-    atrium_api::com::atproto::memberspace::member::Record,
-    atrium_api::com::atproto::memberspace::member::RecordData
-);
-record_impl!(
-    atrium_api::com::atproto::space::Policy,
-    atrium_api::com::atproto::space::policy::Record,
-    atrium_api::com::atproto::space::policy::RecordData
 );
 record_impl!(
     atrium_api::app::bsky::actor::ContentVisibilityDeclaration,
@@ -401,6 +386,21 @@ mod tests {
             RecordKey::new("somerkey".into()).unwrap(),
         )
         .await?;
+        Ok(())
+    }
+
+    #[tokio::test]
+    async fn space_record_is_not_created_in_the_repository() -> Result<()> {
+        let agent = BskyAtpAgentBuilder::new(MockClient).store(MockSessionStore).build().await?;
+        // The mock would answer a createRecord request successfully, so an error proves that
+        // none was sent.
+        let result = agent
+            .create_record(atrium_api::com::atproto::memberspace::member::RecordData {
+                read: true,
+                write: false,
+            })
+            .await;
+        assert!(matches!(result, Err(Error::SpaceRecord("com.atproto.memberspace.member"))));
         Ok(())
     }
 
