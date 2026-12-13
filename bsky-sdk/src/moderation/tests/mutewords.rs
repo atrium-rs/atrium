@@ -759,3 +759,26 @@ fn actor_based_mute_words() {
         assert!(result.ui(DecisionContext::ContentList).filter(), "post should be filtered");
     }
 }
+
+#[test]
+fn unreadable_post_record_does_not_panic() {
+    use atrium_api::types::Unknown;
+
+    let prefs = moderation_prefs("words", MutedWordTarget::Content, ActorTarget::All, None);
+    let moderator = Moderator::new(
+        Some("did:web:alice.test".parse().expect("invalid did")),
+        prefs,
+        HashMap::new(),
+    );
+    let mut post =
+        post_view(&profile_view_basic("bob.test", Some("Bob"), None), "Mute words!", None);
+    let result = moderator.moderate_post(&post);
+    assert!(result.ui(DecisionContext::ContentList).filter(), "post should be filtered");
+    // Without the required `createdAt`, the record cannot be read as a post, so its text is not
+    // checked for muted words.
+    post.record =
+        serde_json::from_str::<Unknown>(r#"{"$type":"app.bsky.feed.post","text":"Mute words!"}"#)
+            .expect("failed to deserialize record");
+    let result = moderator.moderate_post(&post);
+    assert!(!result.ui(DecisionContext::ContentList).filter(), "post should not be filtered");
+}
