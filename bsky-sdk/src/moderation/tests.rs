@@ -1,6 +1,7 @@
 mod behaviors;
 mod custom_labels;
 mod mutewords;
+mod profile_link;
 mod quoteposts;
 
 use crate::moderation::Moderator;

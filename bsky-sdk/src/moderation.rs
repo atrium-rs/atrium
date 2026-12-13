@@ -11,6 +11,7 @@ pub mod util;
 use self::decision::ModerationDecision;
 pub use self::error::{Error, Result};
 pub use self::types::*;
+use atrium_api::app::bsky::actor::defs::ProfileLinkView;
 use atrium_api::types::string::Did;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -55,6 +56,47 @@ impl Moderator {
     /// Calculate the moderation decision for a user list.
     pub fn moderate_user_list(&self, user_list: &SubjectUserList) -> ModerationDecision {
         self.decide_user_list(user_list)
+    }
+    /// Calculate the moderation decision for a profile link, one of the
+    /// [`links`](atrium_api::app::bsky::actor::defs::ProfileViewDetailedData::links) of a
+    /// detailed profile.
+    ///
+    /// Moderate each link separately, in addition to (not instead of) the decision for the
+    /// profile itself from [`moderate_profile`](Self::moderate_profile):
+    ///
+    /// - Moderation is label-only. The link's labels are applied as content labels, so use the
+    ///   `Content*` contexts of [`DecisionContext`](decision::DecisionContext):
+    ///   [`ContentView`](decision::DecisionContext::ContentView) for the link itself and
+    ///   [`ContentMedia`](decision::DecisionContext::ContentMedia) for its icon.
+    /// - The decision does not include the owner's account or profile labels, blocks, mutes or
+    ///   muted words, and [`moderate_profile`](Self::moderate_profile) does not include link
+    ///   labels. Combine decisions yourself where your UI needs to.
+    /// - The owner is the DID in the link record's `uri` (never the destination `url` or a
+    ///   label's source). This lets the owner's self-labels apply, and marks the decision as the
+    ///   viewer's own when they own the link. If the `uri` is handle-based, no owner is set, but
+    ///   labels from subscribed labelers still apply.
+    ///
+    /// # Example
+    ///
+    /// ```
+    /// use bsky_sdk::api::app::bsky::actor::defs::ProfileViewDetailed;
+    /// use bsky_sdk::moderation::Moderator;
+    /// use bsky_sdk::moderation::decision::DecisionContext;
+    ///
+    /// fn render_links(moderator: &Moderator, profile: &ProfileViewDetailed) {
+    ///     for link in profile.links.iter().flatten() {
+    ///         let decision = moderator.moderate_profile_link(link);
+    ///         if decision.ui(DecisionContext::ContentView).blur() {
+    ///             // cover the link, explaining why with the causes in `blurs`
+    ///         }
+    ///         if decision.ui(DecisionContext::ContentMedia).blur() {
+    ///             // cover the link's icon, explaining why with the causes in `blurs`
+    ///         }
+    ///     }
+    /// }
+    /// ```
+    pub fn moderate_profile_link(&self, link: &ProfileLinkView) -> ModerationDecision {
+        self.decide_profile_link(link)
     }
 }
 
