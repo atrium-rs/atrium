@@ -259,8 +259,8 @@ pub trait TryFromUnknown: Sized {
     /// # Errors
     ///
     /// Returns an error if `value` does not match `Self` (for example, a required field is
-    /// missing, a field has the wrong type, or `$type` names an unknown variant), or if it
-    /// holds data outside the AT Protocol data model, such as a float.
+    /// missing, a field has the wrong type or an invalid value, or `$type` names an unknown
+    /// variant), or if it holds a float, which the AT Protocol data model does not allow.
     fn try_from_unknown(value: Unknown) -> Result<Self, Self::Error>;
 }
 
@@ -689,10 +689,10 @@ mod tests {
         }
         // data that cannot be serialized
         {
-            // `DataModel` only checks the top level of a list or map for floats, so a nested
-            // float gets through, as it would when decoded from the wire.
-            let data = DataModel::try_from(Ipld::List(vec![Ipld::List(vec![Ipld::Float(1.5)])]))
-                .expect("failed to create data model");
+            // A float can get into a `DataModel` through `DerefMut`. Floats nested in a list or
+            // map decoded from the wire end up here too, as `DataModel` only checks one level.
+            let mut data = DataModel::try_from(Ipld::Null).expect("failed to create data model");
+            *data = Ipld::Float(1.5);
             let err = serde_json::Value::try_from_unknown(Unknown::Other(data))
                 .expect_err("floats are not allowed");
             assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
