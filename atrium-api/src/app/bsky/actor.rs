@@ -6,6 +6,7 @@ pub mod get_preferences;
 pub mod get_profile;
 pub mod get_profiles;
 pub mod get_suggestions;
+pub mod link;
 pub mod profile;
 pub mod put_preferences;
 pub mod search_actors;
@@ -16,6 +17,12 @@ pub struct ContentVisibilityDeclaration;
 impl crate::types::Collection for ContentVisibilityDeclaration {
     const NSID: &'static str = "app.bsky.actor.contentVisibilityDeclaration";
     type Record = content_visibility_declaration::Record;
+}
+#[derive(Debug)]
+pub struct Link;
+impl crate::types::Collection for Link {
+    const NSID: &'static str = "app.bsky.actor.link";
+    type Record = link::Record;
 }
 #[derive(Debug)]
 pub struct Profile;

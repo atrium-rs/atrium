@@ -4,13 +4,28 @@ pub const NSID: &str = "tools.ozone.report.closeReports";
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InputData {
+    ///Optional existing moderation event that closes reports. It must target the exact subject or its owning account; account-wide closure requires an account event. The event is linked to each closed report and may predate the report. The link does not imply the action is still in effect.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub action_event_id: core::option::Option<core::num::NonZeroU64>,
+    ///Reports of these types (fully qualified reason NSIDs) are excluded from closure and left unchanged. When omitted or empty, no report types are excluded.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub excluded_report_types: core::option::Option<Vec<String>>,
+    ///If true, also close reports on all subjects owned by the account, including records, messages, and conversations. Only valid when subject is an account DID.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub include_all_owned: core::option::Option<bool>,
     ///Optional moderator-only note recorded on each close activity. Not visible to reporters.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub internal_note: core::option::Option<String>,
     ///Set true when this action is triggered by an automated process. Defaults to false.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub is_automated: core::option::Option<bool>,
-    ///If specified, only reports of the given report types (fully qualified reason NSIDs) are closed. When omitted, all non-closed reports on the subject are targeted.
+    ///Optional metadata for the report activities. Lifecycle and resolution fields are controlled by the service.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub meta: core::option::Option<crate::types::Unknown>,
+    ///An explicitly targeted report in the requested subject scope. It is included even if assigned, escalated, or not in reportTypes; excludedReportTypes still applies.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub report_id: core::option::Option<core::num::NonZeroU64>,
+    ///If nonempty, eligible reports of the given report types (fully qualified reason NSIDs) are closed, in addition to reportId. When omitted or empty, all eligible reports in the requested subject scope are targeted, except excludedReportTypes. Assigned, escalated, and actively assigned reports are excluded unless explicitly targeted by reportId.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub report_types: core::option::Option<Vec<String>>,
     ///Subject DID (account-level reports) or AT-URI (record-level reports) whose reports should be closed.

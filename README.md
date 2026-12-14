@@ -57,9 +57,15 @@ A library that generates Rust code for the `atrium-api` based on the analyzed le
 
 ### `lexgen` command
 
+The `com.atproto` and `tools.ozone` lexicons are maintained in [bluesky-social/atproto](https://github.com/bluesky-social/atproto), and the `app.bsky` and `chat.bsky` lexicons in [bluesky-social/bsky](https://github.com/bluesky-social/bsky). Pass both directories with `--lexdir`:
+
 ```sh
-cd lexicon && cargo run -p lexgen -- --lexdir $HOME/.ghq/github.com/bluesky-social/atproto/lexicons
+cd lexicon && cargo run -p lexgen -- \
+    --lexdir $HOME/.ghq/github.com/bluesky-social/atproto/lexicons \
+    --lexdir $HOME/.ghq/github.com/bluesky-social/bsky/lexicons
 ```
+
+Lexicons of other namespaces in these directories, such as the `network.bsky` (Jetstream) lexicons in bluesky-social/bsky, are skipped.
 
 ## Contribution
 

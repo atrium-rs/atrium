@@ -2,6 +2,7 @@
 //!Definitions for the `tools.ozone` namespace.
 pub mod communication;
 pub mod hosting;
+pub mod inbox;
 pub mod moderation;
 pub mod queue;
 pub mod report;

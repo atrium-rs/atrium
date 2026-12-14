@@ -18,6 +18,8 @@ pub type Output = crate::types::Object<OutputData>;
 #[serde(tag = "error", content = "message")]
 pub enum Error {
     InvalidConvo(Option<String>),
+    ///The user has already left the conversation and is not back in (a direct conversation can be restarted by a new message, which allows leaving again).
+    AlreadyLeftConvo(Option<String>),
     ///The owner of a group conversation cannot leave before locking the group.
     OwnerCannotLeave(Option<String>),
 }
@@ -26,6 +28,12 @@ impl std::fmt::Display for Error {
         match self {
             Error::InvalidConvo(msg) => {
                 write!(_f, "InvalidConvo")?;
+                if let Some(msg) = msg {
+                    write!(_f, ": {msg}")?;
+                }
+            }
+            Error::AlreadyLeftConvo(msg) => {
+                write!(_f, "AlreadyLeftConvo")?;
                 if let Some(msg) = msg {
                     write!(_f, ": {msg}")?;
                 }

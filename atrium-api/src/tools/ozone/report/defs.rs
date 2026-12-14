@@ -47,15 +47,42 @@ pub type EscalationActivity = crate::types::Object<EscalationActivityData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct HistoricalStatsData {
-    ///Percentage of reports actioned (actionedCount / inboundCount * 100), rounded to nearest integer.
+    ///Number of closures whose last report action is not label, tag, or takedown during this day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub acknowledged_count: core::option::Option<i64>,
+    ///Percentage of closures actioned (actionedCount / closedCount * 100), rounded to nearest integer.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub action_rate: core::option::Option<i64>,
-    ///Number of reports closed during this day.
+    ///Number of closures whose last report action is label, tag, or takedown during this day.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub actioned_count: core::option::Option<i64>,
-    ///Average time in seconds from report creation (or moderator assignment) to close.
+    ///Sum of report assignment-to-close seconds for this day's samples.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_duration_sec: core::option::Option<i64>,
+    ///Number of assigned closed-report samples in ahtDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_sample_count: core::option::Option<i64>,
+    ///Average handling time in seconds from report assignment to close.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub avg_handling_time_sec: core::option::Option<i64>,
+    ///Average resolution time in seconds from report creation to close.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub avg_resolution_time_sec: core::option::Option<i64>,
+    ///Number of close transitions during this day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closed_count: core::option::Option<i64>,
+    ///Reports whose closure meets their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_count: core::option::Option<usize>,
+    ///Percent of reports meeting their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_rate: core::option::Option<crate::types::LimitedU8<100u8>>,
+    ///Reports whose closure exceeds their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_missed_count: core::option::Option<usize>,
+    ///Unmuted pending reports past their closure target at the snapshot time.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_overdue_count: core::option::Option<usize>,
     ///When this snapshot was last computed.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub computed_at: core::option::Option<crate::types::string::Datetime>,
@@ -67,36 +94,93 @@ pub struct HistoricalStatsData {
     ///Reports received during this day.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub inbound_count: core::option::Option<i64>,
-    ///Number of reports not closed at time of computation.
+    ///Closures whose last report action is a label event during this day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub label_action_count: core::option::Option<i64>,
+    ///Number of unmuted reports not closed at the end of this UTC day, or at computation time for the current day.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pending_count: core::option::Option<i64>,
+    ///Sum of report creation-to-close seconds for this day's samples.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_duration_sec: core::option::Option<i64>,
+    ///Number of closed-report samples in resolutionDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_sample_count: core::option::Option<i64>,
+    ///Closures whose last report action is a tag event during this day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub tag_action_count: core::option::Option<i64>,
+    ///Closures whose last report action is a takedown event during this day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub takedown_action_count: core::option::Option<i64>,
 }
 pub type HistoricalStats = crate::types::Object<HistoricalStatsData>;
 ///Live statistics for reports for the current calendar day, filterable by queue, moderator, or report type.
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct LiveStatsData {
-    ///Percentage of reports actioned (actionedCount / inboundCount * 100), rounded to nearest integer.
+    ///Number of closures whose last report action is not label, tag, or takedown.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub acknowledged_count: core::option::Option<i64>,
+    ///Percentage of closures actioned (actionedCount / closedCount * 100), rounded to nearest integer.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub action_rate: core::option::Option<i64>,
-    ///Number of reports closed today.
+    ///Number of closures whose last report action is label, tag, or takedown.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub actioned_count: core::option::Option<i64>,
-    ///Average time in seconds from report creation (or moderator assignment) to close.
+    ///Sum of report assignment-to-close seconds.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_duration_sec: core::option::Option<i64>,
+    ///Number of assigned closed-report samples in ahtDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_sample_count: core::option::Option<i64>,
+    ///Average handling time in seconds from report assignment to close.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub avg_handling_time_sec: core::option::Option<i64>,
-    ///Number of reports escalated today.
+    ///Average resolution time in seconds from report creation to close.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub avg_resolution_time_sec: core::option::Option<i64>,
+    ///Number of close transitions.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closed_count: core::option::Option<i64>,
+    ///Reports whose closure meets their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_count: core::option::Option<usize>,
+    ///Percent of reports meeting their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_rate: core::option::Option<crate::types::LimitedU8<100u8>>,
+    ///Reports whose closure exceeds their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_missed_count: core::option::Option<usize>,
+    ///Unmuted pending reports past their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_overdue_count: core::option::Option<usize>,
+    ///Number of reports escalated.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub escalated_count: core::option::Option<i64>,
-    ///Reports received today.
+    ///Reports received.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub inbound_count: core::option::Option<i64>,
+    ///Closures whose last report action is a label event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub label_action_count: core::option::Option<i64>,
     ///When these statistics were last computed.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub last_updated: core::option::Option<crate::types::string::Datetime>,
-    ///Number of reports currently not closed.
+    ///Number of unmuted reports currently not closed.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pending_count: core::option::Option<i64>,
+    ///Sum of report creation-to-close seconds.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_duration_sec: core::option::Option<i64>,
+    ///Number of closed-report samples in resolutionDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_sample_count: core::option::Option<i64>,
+    ///Closures whose last report action is a tag event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub tag_action_count: core::option::Option<i64>,
+    ///Closures whose last report action is a takedown event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub takedown_action_count: core::option::Option<i64>,
 }
 pub type LiveStats = crate::types::Object<LiveStatsData>;
 ///Activity recording a note on a report. Use internalNote for moderator-only notes or publicNote for reporter-visible notes (or both).
@@ -252,7 +336,7 @@ pub type ReportAssignment = crate::types::Object<ReportAssignmentData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct ReportViewData {
-    ///Array of moderation event IDs representing actions taken on this report (sorted DESC, most recent first)
+    ///Array of moderation event IDs representing actions taken on this report, in append order (most recently linked event last)
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub action_event_ids: core::option::Option<Vec<i64>>,
     ///Note sent to reporter when report was actioned
@@ -281,6 +365,20 @@ pub struct ReportViewData {
     ///Whether this report is muted. A report is muted if the reporter was muted or the subject was muted at the time the report was created.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub is_muted: core::option::Option<bool>,
+    ///Priority level assigned to the report.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub priority_level: core::option::Option<String>,
+    ///Report priority score. Higher scores have higher priority.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub priority_score: core::option::Option<crate::types::LimitedU8<100u8>>,
+    ///Whether the current closure occurred within the report's snapshotted target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub priority_target_met: core::option::Option<bool>,
+    ///Target resolution duration in minutes.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub priority_target_minutes: core::option::Option<
+        crate::types::LimitedNonZeroU32<2147483647u32>,
+    >,
     ///The queue this report is assigned to (if any)
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub queue: core::option::Option<crate::tools::ozone::queue::defs::QueueView>,
@@ -296,6 +394,9 @@ pub struct ReportViewData {
     pub reported_by: crate::types::string::Did,
     ///Full subject view of the reporter account
     pub reporter: crate::tools::ozone::moderation::defs::SubjectView,
+    ///Time from report creation to its last closure.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_time_sec: core::option::Option<usize>,
     ///Current status of the report
     pub status: String,
     ///The subject that was reported with full details
@@ -310,6 +411,18 @@ pub struct ReportViewData {
     pub updated_at: core::option::Option<crate::types::string::Datetime>,
 }
 pub type ReportView = crate::types::Object<ReportViewData>;
+///Activity recording a moderator being unassigned from a report.
+#[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
+#[serde(rename_all = "camelCase")]
+pub struct UnassignmentActivityData {
+    ///The report's status immediately after the moderator was unassigned. May equal previousStatus if unassignment did not change the report's status, or be absent on older activities.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub next_status: core::option::Option<String>,
+    ///The report's status immediately before the moderator was unassigned. May be absent on older activities.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub previous_status: core::option::Option<String>,
+}
+pub type UnassignmentActivity = crate::types::Object<UnassignmentActivityData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(tag = "$type")]
 pub enum ReportActivityViewActivityRefs {
@@ -317,6 +430,8 @@ pub enum ReportActivityViewActivityRefs {
     QueueActivity(Box<QueueActivity>),
     #[serde(rename = "tools.ozone.report.defs#assignmentActivity")]
     AssignmentActivity(Box<AssignmentActivity>),
+    #[serde(rename = "tools.ozone.report.defs#unassignmentActivity")]
+    UnassignmentActivity(Box<UnassignmentActivity>),
     #[serde(rename = "tools.ozone.report.defs#escalationActivity")]
     EscalationActivity(Box<EscalationActivity>),
     #[serde(rename = "tools.ozone.report.defs#closeActivity")]

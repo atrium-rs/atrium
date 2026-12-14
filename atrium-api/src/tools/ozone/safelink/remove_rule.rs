@@ -11,6 +11,9 @@ pub struct InputData {
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub created_by: core::option::Option<crate::types::string::Did>,
     pub pattern: crate::tools::ozone::safelink::defs::PatternType,
+    ///Source of the rule to remove
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub source: core::option::Option<String>,
     ///The URL or domain to remove the rule for
     pub url: String,
 }

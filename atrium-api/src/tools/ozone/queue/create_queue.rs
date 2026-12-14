@@ -4,7 +4,10 @@ pub const NSID: &str = "tools.ozone.queue.createQueue";
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct InputData {
-    ///Collection name for record subjects. Required if subjectTypes includes 'record'.
+    ///Match any of these tags on the account that is being reported against.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub account_tags: core::option::Option<Vec<String>>,
+    ///Collection name for record subjects. Omit to accept every collection.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub collection: core::option::Option<crate::types::string::Nsid>,
     ///Optional description of the queue
@@ -12,12 +15,21 @@ pub struct InputData {
     pub description: core::option::Option<String>,
     ///Display name for the queue (must be unique)
     pub name: String,
+    ///Labels to recommend for this queue and use as fallback appeal routing mappings
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub recommended_labels: core::option::Option<Vec<String>>,
     ///Policy keys to recommend when actioning reports in this queue
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub recommended_policies: core::option::Option<Vec<String>>,
     ///Report reason types (fully qualified NSIDs)
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub report_types: core::option::Option<Vec<String>>,
+    ///Match any listed tag on the account submitting the report.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub reporter_tags: core::option::Option<Vec<String>>,
+    ///Admins can always list this queue and browse its reports. Other roles require an active queue assignment. Individual report and moderation event access is unchanged.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub strict_access: core::option::Option<bool>,
     ///Subject types this queue accepts
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub subject_types: core::option::Option<Vec<String>>,

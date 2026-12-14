@@ -12,6 +12,8 @@ pub enum Error {
     NotLoggedIn,
     #[error("invalid AT URI")]
     InvalidAtUri,
+    #[error("`{0}` records belong to atproto spaces, not the account repository")]
+    SpaceRecord(&'static str),
     #[error("xrpc response error: {0}")]
     Xrpc(Box<GenericXrpcError>),
     #[error("loading config error: {0}")]

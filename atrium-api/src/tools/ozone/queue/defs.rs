@@ -17,33 +17,78 @@ pub type AssignmentView = crate::types::Object<AssignmentViewData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct QueueStatsData {
-    ///Percentage of reports actioned (actionedCount / inboundCount * 100), rounded to nearest integer. Absent when inboundCount is 0.
+    ///Number of closures whose last report action is not label, tag, or takedown.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub acknowledged_count: core::option::Option<i64>,
+    ///Percentage of closures actioned (actionedCount / closedCount * 100), rounded to nearest integer.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub action_rate: core::option::Option<i64>,
-    ///Number of reports in 'closed' status
+    ///Number of closures whose last report action is label, tag, or takedown.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub actioned_count: core::option::Option<i64>,
-    ///Average time in seconds from report creation to close, for reports closed in this period.
+    ///Sum of report assignment-to-close seconds.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_duration_sec: core::option::Option<i64>,
+    ///Number of assigned closed-report samples in ahtDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub aht_sample_count: core::option::Option<i64>,
+    ///Average handling time in seconds from report assignment to close.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub avg_handling_time_sec: core::option::Option<i64>,
-    ///Number of reports in 'escalated' status
+    ///Average resolution time in seconds from report creation to close.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub avg_resolution_time_sec: core::option::Option<i64>,
+    ///Number of reports whose current closure falls within this UTC calendar day.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closed_count: core::option::Option<i64>,
+    ///Reports whose closure meets their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_count: core::option::Option<usize>,
+    ///Percent of reports meeting their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_met_rate: core::option::Option<crate::types::LimitedU8<100u8>>,
+    ///Reports whose closure exceeds their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_missed_count: core::option::Option<usize>,
+    ///Unmuted pending reports past their closure target.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub closure_target_overdue_count: core::option::Option<usize>,
+    ///Number of report escalation events during this UTC calendar day.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub escalated_count: core::option::Option<i64>,
-    ///Reports received in this queue in the last 24 hours.
+    ///Reports received in this queue during this UTC calendar day.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub inbound_count: core::option::Option<i64>,
-    ///When these statistics were last computed
+    ///Closures whose last report action is a label event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub label_action_count: core::option::Option<i64>,
+    ///When these statistics were last computed.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub last_updated: core::option::Option<crate::types::string::Datetime>,
-    ///Number of reports in 'open' status
+    ///Number of unmuted reports currently not closed.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub pending_count: core::option::Option<i64>,
+    ///Sum of report creation-to-close seconds.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_duration_sec: core::option::Option<i64>,
+    ///Number of closed-report samples in resolutionDurationSec.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub resolution_sample_count: core::option::Option<i64>,
+    ///Closures whose last report action is a tag event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub tag_action_count: core::option::Option<i64>,
+    ///Closures whose last report action is a takedown event.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub takedown_action_count: core::option::Option<i64>,
 }
 pub type QueueStats = crate::types::Object<QueueStatsData>;
 #[derive(serde::Serialize, serde::Deserialize, Debug, Clone, PartialEq, Eq)]
 #[serde(rename_all = "camelCase")]
 pub struct QueueViewData {
-    ///Collection name for record subjects (e.g., 'app.bsky.feed.post')
+    ///Match tags on the account that is being reported against. For record subjects, use the author account. Match any listed tag.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub account_tags: core::option::Option<Vec<String>>,
+    ///Collection name for record subjects. Omit to accept every collection.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub collection: core::option::Option<crate::types::string::Nsid>,
     pub created_at: crate::types::string::Datetime,
@@ -61,14 +106,23 @@ pub struct QueueViewData {
     pub id: i64,
     ///Display name of the queue
     pub name: String,
+    ///Labels recommended for this queue and used as a fallback when routing label appeals
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub recommended_labels: core::option::Option<Vec<String>>,
     ///Policy keys recommended when actioning reports in this queue
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub recommended_policies: core::option::Option<Vec<String>>,
     ///Report reason types this queue accepts (fully qualified NSIDs)
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub report_types: core::option::Option<Vec<String>>,
+    ///Match any listed tag on the account submitting the report.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub reporter_tags: core::option::Option<Vec<String>>,
     ///Statistics about this queue
     pub stats: QueueStats,
+    ///Admins can always list this queue and browse its reports. Other roles require an active queue assignment. Individual report and moderation event access is unchanged.
+    #[serde(skip_serializing_if = "core::option::Option::is_none")]
+    pub strict_access: core::option::Option<bool>,
     ///Subject types this queue accepts.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub subject_types: core::option::Option<Vec<String>>,
