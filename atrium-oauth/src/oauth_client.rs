@@ -250,7 +250,7 @@ where
         } else {
             // now "the use of PAR is *mandatory* for all clients"
             // https://github.com/bluesky-social/proposals/tree/main/0004-oauth#framework
-            todo!()
+            Err(Error::Authorize("server does not support PAR, which atproto requires".into()))
         }
     }
     /// Handle the callback from the authorization server.
@@ -287,19 +287,13 @@ where
         }
         let server =
             self.server_factory.build_from_metadata(state.dpop_key.clone(), metadata.clone())?;
-        match server.exchange_code(&params.code, &state.verifier).await {
-            Ok(token_set) => {
-                let sub = token_set.sub.clone();
-                self.session_registry
-                    .set(sub.clone(), Session { dpop_key: state.dpop_key.clone(), token_set })
-                    .await
-                    .map_err(|e| Error::SessionStore(Box::new(e)))?;
-                Ok((self.create_session(server, &sub).await?, state.app_state))
-            }
-            Err(_) => {
-                todo!()
-            }
-        }
+        let token_set = server.exchange_code(&params.code, &state.verifier).await?;
+        let sub = token_set.sub.clone();
+        self.session_registry
+            .set(sub.clone(), Session { dpop_key: state.dpop_key.clone(), token_set })
+            .await
+            .map_err(|e| Error::SessionStore(Box::new(e)))?;
+        Ok((self.create_session(server, &sub).await?, state.app_state))
     }
     /// Load a stored session by giving the subject DID.
     ///
@@ -345,5 +339,121 @@ where
         // https://datatracker.ietf.org/doc/html/rfc7636#section-4.1
         let verifier = [generate_nonce(), generate_nonce()].join("");
         (URL_SAFE_NO_PAD.encode(Sha256::digest(&verifier)), verifier)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::store::{session::MemorySessionStore, state::MemoryStateStore};
+    use crate::tests::{
+        MockDidResolver, NoopHandleResolver, client_metadata, dpop_key, oauth_resolver,
+        protected_resource_metadata, server_metadata,
+    };
+    use atrium_common::store::Store;
+    use atrium_xrpc::http::{Request, Response, StatusCode, header::CONTENT_TYPE};
+
+    // Serves the metadata of a PDS (aud.example.com) and of its authorization server
+    // (iss.example.com). The server has no PAR endpoint and rejects every token request.
+    struct MockHttpClient;
+
+    impl HttpClient for MockHttpClient {
+        async fn send_http(
+            &self,
+            request: Request<Vec<u8>>,
+        ) -> core::result::Result<
+            Response<Vec<u8>>,
+            Box<dyn std::error::Error + Send + Sync + 'static>,
+        > {
+            let (status, body) = match (request.uri().host(), request.uri().path()) {
+                (Some("aud.example.com"), "/.well-known/oauth-protected-resource") => {
+                    (StatusCode::OK, serde_json::to_vec(&protected_resource_metadata())?)
+                }
+                (Some("iss.example.com"), "/.well-known/oauth-authorization-server") => {
+                    (StatusCode::OK, serde_json::to_vec(&server_metadata())?)
+                }
+                (Some("iss.example.com"), "/token") => (
+                    StatusCode::BAD_REQUEST,
+                    serde_json::to_vec(&serde_json::json!({ "error": "invalid_grant" }))?,
+                ),
+                _ => (StatusCode::NOT_FOUND, Vec::new()),
+            };
+            Ok(Response::builder()
+                .status(status)
+                .header(CONTENT_TYPE, "application/json")
+                .body(body)?)
+        }
+    }
+
+    fn oauth_client() -> OAuthClient<
+        MemoryStateStore,
+        MemorySessionStore,
+        MockDidResolver,
+        NoopHandleResolver,
+        MockHttpClient,
+    > {
+        let http_client = Arc::new(MockHttpClient);
+        let client_metadata = client_metadata();
+        let resolver = Arc::new(oauth_resolver(Arc::clone(&http_client)));
+        let server_factory = Arc::new(OAuthServerFactory::new(
+            client_metadata.clone(),
+            Arc::clone(&resolver),
+            Arc::clone(&http_client),
+            None,
+        ));
+        let session_registry = Arc::new(SessionRegistry::new(
+            MemorySessionStore::default(),
+            Arc::clone(&server_factory),
+        ));
+        OAuthClient {
+            client_metadata,
+            keyset: None,
+            resolver,
+            server_factory,
+            state_store: MemoryStateStore::default(),
+            session_registry,
+            http_client,
+        }
+    }
+
+    #[tokio::test]
+    async fn authorize_without_par_endpoint() {
+        let client = oauth_client();
+        let err = client
+            .authorize("https://aud.example.com", AuthorizeOptions::default())
+            .await
+            .expect_err("authorize should fail");
+        assert!(matches!(err, Error::Authorize(_)), "unexpected error: {err:?}");
+    }
+
+    #[tokio::test]
+    async fn callback_with_rejected_code() {
+        let client = oauth_client();
+        let state_key = String::from("state");
+        let state_data = InternalStateData {
+            iss: String::from("https://iss.example.com"),
+            dpop_key: dpop_key(),
+            verifier: String::from("verifier"),
+            app_state: None,
+        };
+        client.state_store.set(state_key.clone(), state_data).await.expect("set should succeed");
+        let params = CallbackParams {
+            code: String::from("code"),
+            state: Some(state_key.clone()),
+            iss: Some(String::from("https://iss.example.com")),
+        };
+        let Err(err) = client.callback(params).await else {
+            panic!("callback should fail");
+        };
+        assert!(
+            matches!(
+                err,
+                Error::ServerAgent(crate::server_agent::Error::HttpStatusWithBody(status, _))
+                    if status == StatusCode::BAD_REQUEST
+            ),
+            "unexpected error: {err:?}"
+        );
+        // The state is used up, so the callback can't be replayed.
+        assert_eq!(client.state_store.get(&state_key).await.expect("get should succeed"), None);
     }
 }
