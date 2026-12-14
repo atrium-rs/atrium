@@ -5,7 +5,7 @@
 #[serde(rename_all = "camelCase")]
 pub struct CommitData {
     ///SHA-256 digest of the repo's LtHash state.
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     pub data: Vec<u8>,
     pub repo: crate::types::string::Did,
     pub rev: crate::types::string::Tid,
@@ -31,7 +31,7 @@ pub type RepoRemoved = crate::types::Object<RepoRemovedData>;
 #[serde(rename_all = "camelCase")]
 pub struct RepoWriteData {
     ///SHA-256 digest of the repo's LtHash state.
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     pub data: Vec<u8>,
     ///The space revision before this update, if any. Set in notifySpaceUpdate, where a gap indicates missed notifications, which can be recovered with listWriters.
     #[serde(skip_serializing_if = "core::option::Option::is_none")]

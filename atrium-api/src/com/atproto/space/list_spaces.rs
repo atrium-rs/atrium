@@ -46,7 +46,7 @@ impl std::fmt::Display for Error {
 pub struct SpaceViewData {
     ///The current commit data of the account's repo in the space, if it has one.
     #[serde(default)]
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub data: core::option::Option<Vec<u8>>,
     ///The current revision of the account's repo in the space, if it has one.
