@@ -70,7 +70,8 @@ impl Moderator {
     ///   [`ContentMedia`](decision::DecisionContext::ContentMedia) for its icon.
     /// - The decision does not include the owner's account or profile labels, blocks, mutes or
     ///   muted words, and [`moderate_profile`](Self::moderate_profile) does not include link
-    ///   labels. Combine decisions yourself where your UI needs to.
+    ///   labels. Where your UI needs both, combine the [`ui`](ModerationDecision::ui) results
+    ///   of the two decisions yourself.
     /// - The owner is the DID in the link record's `uri` (never the destination `url` or a
     ///   label's source). This lets the owner's self-labels apply, and marks the decision as the
     ///   viewer's own when they own the link. If the `uri` is handle-based, no owner is set, but
