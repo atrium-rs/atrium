@@ -94,6 +94,7 @@ Make user visit `url`. Then, once it was redirected to the callback URI, perform
 
 ```rust,ignore
 use atrium_api::agent::Agent;
+use atrium_oauth::CallbackOptions;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -103,13 +104,17 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let query_params = "code=...&state=...";
     let params = serde_html_form::from_str(query_params)?;
-    let (oauth_session, _) = client.callback(params).await?;
+    let (oauth_session, _) = client.callback(params, CallbackOptions::default()).await?;
 
     ...
 
     Ok(())
 }
 ```
+
+If `authorize` was given a `redirect_uri` other than the first one of the client metadata,
+pass the same URI as [`CallbackOptions::redirect_uri`], because the token request must use the
+same `redirect_uri` as the authorization request.
 
 The sign-in process results in an [`OAuthSession`] instance that can be used to make
 authenticated requests to the resource server. This instance will automatically
@@ -124,13 +129,14 @@ by constructing an [`Agent`](atrium_api::agent::Agent) instance using the
 
 ```rust,ignore
 use atrium_api::agent::Agent;
+use atrium_oauth::CallbackOptions;
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     ...
 
-    let (oauth_session, _) = client.callback(params).await?;
+    let (oauth_session, _) = client.callback(params, CallbackOptions::default()).await?;
     let agent = Agent::new(oauth_session);
     let output = agent
         .api

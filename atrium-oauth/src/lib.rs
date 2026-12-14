@@ -24,7 +24,8 @@ pub use oauth_client::{OAuthClient, OAuthClientConfig};
 pub use oauth_session::OAuthSession;
 pub use resolver::OAuthResolverConfig;
 pub use types::{
-    AuthorizeOptionPrompt, AuthorizeOptions, CallbackParams, OAuthClientMetadata, TokenSet,
+    AuthorizeOptionPrompt, AuthorizeOptions, CallbackOptions, CallbackParams, OAuthClientMetadata,
+    TokenSet,
 };
 
 #[cfg(test)]
