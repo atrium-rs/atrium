@@ -261,6 +261,15 @@ pub trait TryFromUnknown: Sized {
     /// Returns an error if `value` does not match `Self` (for example, a required field is
     /// missing, a field has the wrong type or an invalid value, or `$type` names an unknown
     /// variant), or if it holds a float, which the AT Protocol data model does not allow.
+    ///
+    /// For a type that implements [`DeserializeOwned`](de::DeserializeOwned), `value` is
+    /// converted through JSON, so:
+    ///
+    /// - The error is always [`Error::SerdeJson`], even for a float, which
+    ///   [`DataModel::try_from`] and [`TryIntoUnknown`] report as [`Error::NotAllowed`].
+    /// - Any line and column in it refer to that JSON, not to the data `value` came from.
+    /// - A `value` nested more than 127 levels deep is an error, counting each link and byte
+    ///   string as a level.
     fn try_from_unknown(value: Unknown) -> Result<Self, Self::Error>;
 }
 
