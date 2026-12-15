@@ -23,8 +23,15 @@ impl Moderator {
     }
 }
 
-/// Returns the DID of the repo named by an `at://<did>/<collection>/<rkey>` URI,
-/// or `None` if the URI names the repo by handle or is not an AT-URI.
+/// Returns the DID of the repo named by an `at://<did>/<collection>/<rkey>` URI.
+///
+/// As with upstream's `AtUri`, the `at://` scheme may be in any case or left out. Only the
+/// authority is checked: `None` means it is a handle or not a valid DID.
 fn owner_did(uri: &str) -> Option<Did> {
-    uri.strip_prefix("at://")?.split(['/', '?', '#']).next()?.parse().ok()
+    const SCHEME: &str = "at://";
+    let rest = match uri.split_at_checked(SCHEME.len()) {
+        Some((scheme, rest)) if scheme.eq_ignore_ascii_case(SCHEME) => rest,
+        _ => uri,
+    };
+    rest.split(['/', '?', '#']).next()?.parse().ok()
 }

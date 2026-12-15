@@ -171,10 +171,13 @@ fn derives_ownership_from_record_uri_not_destination_url() {
 #[test]
 fn does_not_treat_handle_based_record_uri_as_owner_did() {
     // Upstream gives the second label `src: 'bob.test'`, the handle in the URI. A label's `src`
-    // is a `Did` in Rust, so this uses the DID of the account that the handle stands for.
+    // is a `Did` in Rust, so this uses the DID of the account that the handle stands for. It
+    // also uses `porn` instead of upstream's `!warn`: an owner can't self-apply `!warn`, so that
+    // label would be dropped even if the handle were wrongly resolved to this owner, and the
+    // cause count below could not catch it.
     let mut link = link_view(Some(vec![
         label(LABELER_DID, HANDLE_LINK_URI, "porn"),
-        label(OWNER_DID, HANDLE_LINK_URI, "!warn"),
+        label(OWNER_DID, HANDLE_LINK_URI, "porn"),
     ]));
     link.uri = String::from(HANDLE_LINK_URI);
     let res = moderator(Some(VIEWER_DID), prefs()).moderate_profile_link(&link);
@@ -319,9 +322,13 @@ fn is_independent_of_owner_profile_moderation_decision() {
         Some(vec![label(LABELER_DID, OWNER_DID, "!hide")]),
     ));
     let profile_res = moderator.moderate_profile(&profile);
-    let link_res = moderator.moderate_profile_link(&link_view(None));
+    // Upstream moderates a link without labels here, which no implementation can fail. Give the
+    // link a label of its own, so its decision must hold that cause and not the profile's.
+    let link = link_view(Some(vec![label(LABELER_DID, LINK_URI, "!warn")]));
+    let link_res = moderator.moderate_profile_link(&link);
     assert!(!profile_res.causes().is_empty());
-    assert!(link_res.causes().is_empty());
+    assert_eq!(link_res.causes().len(), 1);
+    assert_eq!(label_cause(&link_res.causes()[0]).label.val, "!warn");
 }
 
 // Not in the upstream tests: a URI that names no owner DID must not panic, and must not make a
@@ -335,6 +342,23 @@ fn no_owner_without_did_based_record_uri() {
         assert_eq!(res.did(), None, "uri: {uri}");
         assert!(!res.is_me(), "uri: {uri}");
         assert!(res.causes().is_empty(), "uri: {uri}");
+    }
+}
+
+// Not in the upstream tests: as with upstream's `AtUri`, the record URI's scheme may be in any
+// case or left out.
+#[test]
+fn takes_owner_from_record_uri_with_any_case_or_no_scheme() {
+    for uri in [
+        "AT://did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
+        "did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
+    ] {
+        let mut link = link_view(Some(vec![label(OWNER_DID, uri, "porn")]));
+        link.uri = String::from(uri);
+        let res = moderator(Some(OWNER_DID), prefs()).moderate_profile_link(&link);
+        assert_eq!(res.did().map(Did::as_str), Some(OWNER_DID), "uri: {uri}");
+        assert!(res.is_me(), "uri: {uri}");
+        assert_eq!(res.causes().len(), 1, "uri: {uri}");
     }
 }
 
