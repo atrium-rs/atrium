@@ -322,8 +322,8 @@ fn is_independent_of_owner_profile_moderation_decision() {
         Some(vec![label(LABELER_DID, OWNER_DID, "!hide")]),
     ));
     let profile_res = moderator.moderate_profile(&profile);
-    // Upstream moderates a link without labels here, which no implementation can fail. Give the
-    // link a label of its own, so its decision must hold that cause and not the profile's.
+    // Unlike upstream's, this link has a label of its own, so its decision must hold exactly that
+    // cause and none of the profile's.
     let link = link_view(Some(vec![label(LABELER_DID, LINK_URI, "!warn")]));
     let link_res = moderator.moderate_profile_link(&link);
     assert!(!profile_res.causes().is_empty());
@@ -331,11 +331,17 @@ fn is_independent_of_owner_profile_moderation_decision() {
     assert_eq!(label_cause(&link_res.causes()[0]).label.val, "!warn");
 }
 
-// Not in the upstream tests: a URI that names no owner DID must not panic, and must not make a
-// logged-out viewer the owner (`None == None`).
+// Not in the upstream tests: a URI without an owner DID must not panic or make a logged-out
+// viewer the owner (`None == None`). Apart from the handle-based URI, upstream throws on these.
 #[test]
 fn no_owner_without_did_based_record_uri() {
-    for uri in [HANDLE_LINK_URI, "https://example.com/destination"] {
+    for uri in [
+        HANDLE_LINK_URI,
+        "https://example.com/destination",
+        "https://did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
+        "at:",
+        "at:/\u{e9}",
+    ] {
         let mut link = link_view(Some(vec![label(OWNER_DID, uri, "porn")]));
         link.uri = String::from(uri);
         let res = moderator(None, prefs()).moderate_profile_link(&link);
@@ -351,6 +357,7 @@ fn no_owner_without_did_based_record_uri() {
 fn takes_owner_from_record_uri_with_any_case_or_no_scheme() {
     for uri in [
         "AT://did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
+        "At://did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
         "did:web:bob.test/app.bsky.actor.link/3m2lp5zsc7422",
     ] {
         let mut link = link_view(Some(vec![label(OWNER_DID, uri, "porn")]));
