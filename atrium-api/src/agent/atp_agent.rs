@@ -776,6 +776,31 @@ mod tests {
             assert_eq!(agent.get_endpoint().await, "http://localhost:8080");
             assert_eq!(agent.api.com.atproto.server.xrpc.base_uri(), "http://localhost:8080");
         }
+        // unreadable document
+        {
+            let client = MockClient {
+                responses: MockResponses {
+                    create_session: Some(crate::com::atproto::server::create_session::OutputData {
+                        // `id` is not a string, so this is not a DID document, although its
+                        // service is a valid PDS.
+                        did_doc: Some(
+                            serde_json::from_str(
+                                r##"{"id":42,"service":[{"id":"#atproto_pds","type":"AtprotoPersonalDataServer","serviceEndpoint":"https://bsky.social"}]}"##,
+                            )
+                            .expect("failed to deserialize did doc"),
+                        ),
+                        ..session_data.clone()
+                    }),
+                    ..Default::default()
+                },
+                ..Default::default()
+            };
+            let agent = AtpAgent::new(client, MemorySessionStore::default());
+            agent.login("test", "pass").await.expect("login should be succeeded");
+            // not updated
+            assert_eq!(agent.get_endpoint().await, "http://localhost:8080");
+            assert_eq!(agent.api.com.atproto.server.xrpc.base_uri(), "http://localhost:8080");
+        }
     }
 
     #[tokio::test]
