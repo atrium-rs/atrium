@@ -5,9 +5,14 @@ use super::super::types::{LabelTarget, SubjectPost};
 use atrium_api::app::bsky::actor::defs::MutedWord;
 use atrium_api::app::bsky::embed::record::{ViewBlocked, ViewRecord, ViewRecordRefs};
 use atrium_api::app::bsky::embed::record_with_media::{MainMediaRefs, ViewMediaRefs};
+use atrium_api::app::bsky::feed::Post;
 use atrium_api::app::bsky::feed::defs::PostViewEmbedRefs;
 use atrium_api::app::bsky::feed::post::{self, RecordEmbedRefs};
-use atrium_api::types::{TryFromUnknown, Union};
+use atrium_api::app::bsky::richtext::facet;
+use atrium_api::types::string::Language;
+use atrium_api::types::{Collection, DataModel, TryFromUnknown, Union, Unknown};
+use ipld_core::ipld::Ipld;
+use serde::de::DeserializeOwned;
 
 impl Moderator {
     pub(crate) fn decide_post(&self, subject: &SubjectPost) -> ModerationDecision {
@@ -142,9 +147,7 @@ fn check_muted_words(subject: &SubjectPost, muted_words: &[MutedWord]) -> bool {
 
     let post_author = &subject.author;
 
-    if let Ok(post) =
-        atrium_api::app::bsky::feed::post::Record::try_from_unknown(subject.record.clone())
-    {
+    if let Some(post) = read_post(&subject.record) {
         // post text
         if has_muted_word(
             muted_words,
@@ -178,7 +181,7 @@ fn check_muted_words(subject: &SubjectPost, muted_words: &[MutedWord]) -> bool {
         // quote post
         Some(Union::Refs(PostViewEmbedRefs::AppBskyEmbedRecordView(view))) => {
             if let Union::Refs(ViewRecordRefs::ViewRecord(view_record)) = &view.record {
-                if let Ok(record) = post::Record::try_from_unknown(view_record.value.clone()) {
+                if let Some(record) = read_post(&view_record.value) {
                     let embedded_post = record;
                     let embed_author = &view_record.author;
                     // quoted post text
@@ -278,7 +281,7 @@ fn check_muted_words(subject: &SubjectPost, muted_words: &[MutedWord]) -> bool {
             if let Union::Refs(ViewRecordRefs::ViewRecord(view_record)) = &view.record.record {
                 let embed_author = &view_record.author;
                 // quoted post text
-                if let Ok(record) = post::Record::try_from_unknown(view_record.value.clone()) {
+                if let Some(record) = read_post(&view_record.value) {
                     let post = record;
                     if has_muted_word(
                         muted_words,
@@ -307,9 +310,7 @@ fn check_muted_words(subject: &SubjectPost, muted_words: &[MutedWord]) -> bool {
                         }
                     }
                     Union::Refs(ViewMediaRefs::AppBskyEmbedImagesView(view)) => {
-                        let langs = post::Record::try_from_unknown(view_record.value.clone())
-                            .ok()
-                            .and_then(|record| record.data.langs);
+                        let langs = read_post(&view_record.value).and_then(|record| record.langs);
                         for image in &view.images {
                             if has_muted_word(
                                 muted_words,
@@ -330,4 +331,59 @@ fn check_muted_words(subject: &SubjectPost, muted_words: &[MutedWord]) -> bool {
         _ => {}
     }
     false
+}
+
+/// The parts of a post record that muted words are checked against.
+struct PostContent {
+    text: String,
+    facets: Option<Vec<facet::Main>>,
+    tags: Option<Vec<String>>,
+    langs: Option<Vec<Language>>,
+    embed: Option<Union<RecordEmbedRefs>>,
+}
+
+/// Reads the parts of a post record that muted words are checked against.
+///
+/// A record that does not parse as a post (for example, one without `createdAt`) is still read,
+/// field by field, if its `$type` says it is one, so that a problem in a field the check does not
+/// use cannot hide a muted word. `@atproto/api` also goes by `$type` here.
+fn read_post(record: &Unknown) -> Option<PostContent> {
+    if let Ok(post) = post::Record::try_from_unknown(record.clone()) {
+        let post::RecordData { text, facets, tags, langs, embed, .. } = post.data;
+        return Some(PostContent { text, facets, tags, langs, embed });
+    }
+    if !matches!(field(record, "$type"), Some(Ipld::String(r#type)) if r#type == Post::NSID) {
+        return None;
+    }
+    Some(PostContent {
+        text: field(record, "text").and_then(read).unwrap_or_default(),
+        facets: field(record, "facets").and_then(read_items),
+        tags: field(record, "tags").and_then(read_items),
+        langs: field(record, "langs").and_then(read_items),
+        embed: field(record, "embed").and_then(read),
+    })
+}
+
+fn field<'a>(record: &'a Unknown, key: &str) -> Option<&'a Ipld> {
+    match record {
+        Unknown::Object(map) => map.get(key).map(|value| &**value),
+        Unknown::Other(data) => match &**data {
+            Ipld::Map(map) => map.get(key),
+            _ => None,
+        },
+        Unknown::Null => None,
+    }
+}
+
+/// Reads `value` as `T`, or returns `None` if it does not match.
+fn read<T: DeserializeOwned>(value: &Ipld) -> Option<T> {
+    T::try_from_unknown(Unknown::Other(DataModel::try_from(value.clone()).ok()?)).ok()
+}
+
+/// Reads the items of the list `value` that match `T`, and leaves out the others.
+fn read_items<T: DeserializeOwned>(value: &Ipld) -> Option<Vec<T>> {
+    match value {
+        Ipld::List(items) => Some(items.iter().filter_map(read).collect()),
+        _ => None,
+    }
 }

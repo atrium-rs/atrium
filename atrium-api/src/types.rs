@@ -162,6 +162,10 @@ pub struct UnknownData {
 ///
 /// let foo = Foo::try_from_unknown(value)?;
 /// println!("{foo:?}"); // Foo { bar: 42 }
+///
+/// // Data that does not match the type is an error.
+/// let value: Unknown = serde_json::from_str(r#"{"baz": 42}"#)?;
+/// assert!(Foo::try_from_unknown(value).is_err());
 /// #     Ok(())
 /// # }
 /// ```
@@ -250,6 +254,22 @@ impl TryFrom<Ipld> for DataModel {
 pub trait TryFromUnknown: Sized {
     type Error;
 
+    /// Converts an [`Unknown`] value into `Self`.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if `value` does not match `Self` (for example, a required field is
+    /// missing, a field has the wrong type or an invalid value, or `$type` names an unknown
+    /// variant), or if it holds a float, which the AT Protocol data model does not allow.
+    ///
+    /// For a type that implements [`DeserializeOwned`](de::DeserializeOwned), `value` is
+    /// converted through JSON, so:
+    ///
+    /// - The error is always [`Error::SerdeJson`], even for a float, which
+    ///   [`DataModel::try_from`] and [`TryIntoUnknown`] report as [`Error::NotAllowed`].
+    /// - Any line and column in it refer to that JSON, not to the data `value` came from.
+    /// - A `value` nested more than 127 levels deep is an error, counting each link and byte
+    ///   string as a level.
     fn try_from_unknown(value: Unknown) -> Result<Self, Self::Error>;
 }
 
@@ -275,8 +295,8 @@ where
         // ```
         //
         // For the time being, until this problem is resolved, use the workaround of serializing once to a json string and then deserializing it.
-        let json = serde_json::to_vec(&value).unwrap();
-        Ok(serde_json::from_slice(&json).unwrap())
+        let json = serde_json::to_vec(&value)?;
+        Ok(serde_json::from_slice(&json)?)
     }
 }
 
@@ -608,6 +628,84 @@ mod tests {
             assert_eq!(baz, Baz { baz: 42 });
             let barbaz = Foo::try_from_unknown(unknown).expect("failed to convert to Bar");
             assert_eq!(barbaz, Foo::Baz(Box::new(Baz { baz: 42 })));
+        }
+    }
+
+    #[test]
+    fn unknown_try_from_mismatch() {
+        #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+        #[serde(tag = "$type")]
+        enum Foo {
+            #[serde(rename = "example.com#bar")]
+            Bar(Box<Bar>),
+            #[serde(rename = "example.com#baz")]
+            Baz(Box<Baz>),
+        }
+
+        #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+        struct Bar {
+            bar: String,
+        }
+
+        #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+        struct Baz {
+            baz: i32,
+        }
+
+        // missing field
+        {
+            let unknown = Unknown::Object(BTreeMap::from_iter([
+                (String::from("$type"), DataModel(Ipld::String(String::from("example.com#bar")))),
+                (String::from("baz"), DataModel(Ipld::Integer(42))),
+            ]));
+            let err = Bar::try_from_unknown(unknown.clone()).expect_err("Bar requires `bar`");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("missing field `bar`"), "undescriptive error: {err}");
+            let err = Foo::try_from_unknown(unknown).expect_err("Foo::Bar requires `bar`");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("missing field `bar`"), "undescriptive error: {err}");
+        }
+        // field of the wrong type
+        {
+            let unknown = Unknown::Object(BTreeMap::from_iter([
+                (String::from("$type"), DataModel(Ipld::String(String::from("example.com#baz")))),
+                (String::from("baz"), DataModel(Ipld::String(String::from("forty-two")))),
+            ]));
+            let err = Baz::try_from_unknown(unknown.clone()).expect_err("`baz` is not an i32");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("invalid type"), "undescriptive error: {err}");
+            let err = Foo::try_from_unknown(unknown).expect_err("`baz` is not an i32");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("invalid type"), "undescriptive error: {err}");
+        }
+        // unknown `$type`
+        {
+            let unknown = Unknown::Object(BTreeMap::from_iter([
+                (String::from("$type"), DataModel(Ipld::String(String::from("example.com#qux")))),
+                (String::from("bar"), DataModel(Ipld::String(String::from("barbar")))),
+            ]));
+            let err = Foo::try_from_unknown(unknown).expect_err("Foo has no example.com#qux");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("unknown variant"), "undescriptive error: {err}");
+        }
+        // null and non-object values
+        {
+            let err = Bar::try_from_unknown(Unknown::Null).expect_err("null is not a Bar");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            let err = Bar::try_from_unknown(Unknown::Other(DataModel(Ipld::Integer(42))))
+                .expect_err("42 is not a Bar");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+        }
+        // data that cannot be serialized
+        {
+            // A float can get into a `DataModel` through `DerefMut`. Floats nested in a list or
+            // map decoded from the wire end up here too, as `DataModel` only checks one level.
+            let mut data = DataModel::try_from(Ipld::Null).expect("failed to create data model");
+            *data = Ipld::Float(1.5);
+            let err = serde_json::Value::try_from_unknown(Unknown::Other(data))
+                .expect_err("floats are not allowed");
+            assert!(matches!(err, Error::SerdeJson(_)), "unexpected error: {err:?}");
+            assert!(err.to_string().contains("float values are not allowed"), "{err}");
         }
     }
 

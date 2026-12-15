@@ -1,3 +1,4 @@
+use super::quoteposts::embed_record_view;
 use super::{post_view, profile_view_basic};
 use crate::moderation::decision::DecisionContext;
 use crate::moderation::mutewords::has_muted_word;
@@ -758,4 +759,57 @@ fn actor_based_mute_words() {
         let result = moderator.moderate_post(&post_view(&author, "Mute words!", None));
         assert!(result.ui(DecisionContext::ContentList).filter(), "post should be filtered");
     }
+}
+
+#[test]
+fn mute_words_in_records_that_do_not_fully_parse() {
+    let moderator = Moderator::new(
+        Some("did:web:alice.test".parse().expect("invalid did")),
+        moderation_prefs("words", MutedWordTarget::Content, ActorTarget::All, None),
+        HashMap::new(),
+    );
+    let author = profile_view_basic("bob.test", Some("Bob"), None);
+    let is_filtered = |record: &str| {
+        let mut post = post_view(&author, "Hello", None);
+        post.record = serde_json::from_str(record).expect("failed to deserialize record");
+        moderator.moderate_post(&post).ui(DecisionContext::ContentList).filter()
+    };
+    // None of these records parses as a post, but each says it is one, so it is still checked.
+    let unfiltered = [
+        // without the required `createdAt`
+        r#"{"$type":"app.bsky.feed.post","text":"Mute words!"}"#,
+        // with a valid offset that `Datetime` does not accept
+        r#"{"$type":"app.bsky.feed.post","text":"Mute words!","createdAt":"2024-06-01T12:00:00-10:00"}"#,
+        // with a float, which the data model does not allow, in another field
+        r#"{"$type":"app.bsky.feed.post","text":"Mute words!","createdAt":"2024-06-01T12:00:00Z","via":{"score":0.5}}"#,
+        // with the muted word only in the tags
+        r#"{"$type":"app.bsky.feed.post","text":"Hello","tags":["words"]}"#,
+    ]
+    .into_iter()
+    .filter(|record| !is_filtered(record))
+    .collect::<Vec<_>>();
+    assert!(unfiltered.is_empty(), "posts should be filtered: {unfiltered:?}");
+    // A record that does not say it is a post is not read as one.
+    assert!(
+        !is_filtered(r#"{"$type":"app.bsky.feed.like","text":"Mute words!"}"#),
+        "post should not be filtered"
+    );
+}
+
+#[test]
+fn mute_words_in_quoted_records_that_do_not_fully_parse() {
+    let moderator = Moderator::new(
+        Some("did:web:alice.test".parse().expect("invalid did")),
+        moderation_prefs("words", MutedWordTarget::Content, ActorTarget::All, None),
+        HashMap::new(),
+    );
+    let mut post = post_view(&profile_view_basic("bob.test", Some("Bob"), None), "Hello", None);
+    post.embed = Some(embed_record_view(
+        &profile_view_basic("carla.test", Some("Carla"), None),
+        serde_json::from_str(r#"{"$type":"app.bsky.feed.post","text":"Mute words!"}"#)
+            .expect("failed to deserialize record"),
+        None,
+    ));
+    let result = moderator.moderate_post(&post);
+    assert!(result.ui(DecisionContext::ContentList).filter(), "post should be filtered");
 }
