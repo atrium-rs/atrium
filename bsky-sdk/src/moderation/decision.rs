@@ -418,3 +418,16 @@ impl ModerationDecision {
         ModerationBehaviorSeverity::Low
     }
 }
+
+#[cfg(test)]
+impl ModerationDecision {
+    pub(crate) fn did(&self) -> Option<&Did> {
+        self.did.as_ref()
+    }
+    pub(crate) fn is_me(&self) -> bool {
+        self.is_me
+    }
+    pub(crate) fn causes(&self) -> &[ModerationCause] {
+        &self.causes
+    }
+}
