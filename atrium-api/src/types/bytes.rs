@@ -34,6 +34,9 @@ where
 }
 
 /// Deserializes bytes from a `$bytes` object, a byte string or a sequence of integers.
+///
+/// This relies on `Deserializer::deserialize_any`, so it needs a self-describing format such as
+/// JSON or DAG-CBOR.
 pub fn deserialize<'de, T, D>(deserializer: D) -> Result<T, D::Error>
 where
     T: BytesField,
@@ -42,8 +45,16 @@ where
     T::deserialize_bytes_field(deserializer)
 }
 
+mod sealed {
+    pub trait Sealed {}
+    impl Sealed for Vec<u8> {}
+    impl Sealed for Option<Vec<u8>> {}
+}
+
 /// Field types this module supports: `Vec<u8>` and `Option<Vec<u8>>`.
-pub trait BytesField: Sized {
+///
+/// This trait is sealed: it cannot be implemented outside this crate.
+pub trait BytesField: sealed::Sealed + Sized {
     #[doc(hidden)]
     fn serialize_bytes_field<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error>;
     #[doc(hidden)]
@@ -136,7 +147,9 @@ impl<'de> Visitor<'de> for ByteBufVisitor {
                 return Err(de::Error::duplicate_field(KEY));
             }
             let encoded = map.next_value::<String>()?;
-            bytes = Some(DECODER.decode(encoded).map_err(de::Error::custom)?);
+            bytes = Some(DECODER.decode(encoded).map_err(|error| {
+                de::Error::custom(format_args!("invalid base64 in `{KEY}`: {error}"))
+            })?);
         }
         bytes.ok_or_else(|| de::Error::missing_field(KEY))
     }
@@ -146,6 +159,8 @@ impl<'de> Visitor<'de> for ByteBufVisitor {
 mod tests {
     use crate::com::atproto::label::defs::{Label, LabelData};
     use crate::com::atproto::label::query_labels;
+    use crate::types::{TryFromUnknown, Unknown};
+    use ipld_core::ipld::Ipld;
     use serde::{Deserialize, Serialize};
     use serde_json::json;
 
@@ -186,6 +201,16 @@ mod tests {
     fn json_rejects_other_objects() {
         assert!(serde_json::from_value::<Required>(json!({ "data": { "$link": "AQI" } })).is_err());
         assert!(serde_json::from_value::<Required>(json!({ "data": {} })).is_err());
+    }
+
+    #[test]
+    fn json_rejects_invalid_base64() {
+        for encoded in ["AQI==", "AQ I"] {
+            let error =
+                serde_json::from_value::<Required>(json!({ "data": { "$bytes": encoded } }))
+                    .unwrap_err();
+            assert!(error.to_string().contains("invalid base64 in `$bytes`"), "{error}");
+        }
     }
 
     #[test]
@@ -236,7 +261,17 @@ mod tests {
         assert_eq!(serde_json::from_value::<Label>(json).unwrap(), label);
 
         let cbor = serde_ipld_dagcbor::to_vec(&label).unwrap();
+        // Reading accepts a `$bytes` map too, so check the encoding itself.
+        let Ipld::Map(map) = serde_ipld_dagcbor::from_slice::<Ipld>(&cbor).unwrap() else {
+            panic!("a label should encode as a map");
+        };
+        assert_eq!(map.get("sig"), Some(&Ipld::Bytes(vec![1, 2, 3])));
         assert_eq!(serde_ipld_dagcbor::from_slice::<Label>(&cbor).unwrap(), label);
+
+        // `TryFromUnknown` converts through JSON, where the bytes of an `Unknown` are an array
+        // of integers.
+        let unknown: Unknown = serde_ipld_dagcbor::from_slice(&cbor).unwrap();
+        assert_eq!(Label::try_from_unknown(unknown).unwrap(), label);
     }
 
     // What a labeler such as Ozone returns from `com.atproto.label.queryLabels`.
