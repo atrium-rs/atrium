@@ -5,7 +5,7 @@ pub const NSID: &str = "com.atproto.space.notifyRepoUpdate";
 #[serde(rename_all = "camelCase")]
 pub struct InputData {
     ///SHA-256 digest of the repo's LtHash state.
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     pub data: Vec<u8>,
     pub repo: crate::types::string::Did,
     pub repo_rev: crate::types::string::Tid,

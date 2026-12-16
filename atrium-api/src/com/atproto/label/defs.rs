@@ -17,7 +17,7 @@ pub struct LabelData {
     pub neg: core::option::Option<bool>,
     ///Signature of dag-cbor encoded label.
     #[serde(default)]
-    #[serde(with = "serde_bytes")]
+    #[serde(with = "crate::types::bytes")]
     #[serde(skip_serializing_if = "core::option::Option::is_none")]
     pub sig: core::option::Option<Vec<u8>>,
     ///DID of the actor who created this label.

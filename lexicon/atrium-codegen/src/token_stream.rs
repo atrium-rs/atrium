@@ -363,7 +363,7 @@ fn lex_object_property(
             quote! {
                 #rename
                 #default
-                #[serde(with = "serde_bytes")]
+                #[serde(with = "crate::types::bytes")]
             }
         }
         _ => rename,
