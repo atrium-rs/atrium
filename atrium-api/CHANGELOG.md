@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.27.0](https://github.com/atrium-rs/atrium/compare/atrium-api-v0.26.0...atrium-api-v0.27.0) - 2026-12-16
+
+### Added
+
+- [**breaking**] Update API, based on the latest lexicon schemas ([#352](https://github.com/atrium-rs/atrium/pull/352))
+
+### Fixed
+
+- *(api)* Encode lexicon bytes as $bytes in JSON ([#354](https://github.com/atrium-rs/atrium/pull/354))
+- [**breaking**] Return an error instead of panicking in TryFromUnknown ([#357](https://github.com/atrium-rs/atrium/pull/357))
+
 ## [0.26.0](https://github.com/atrium-rs/atrium/compare/atrium-api-v0.25.8...atrium-api-v0.26.0) - 2026-10-27
 
 ### Added

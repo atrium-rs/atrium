@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/atrium-rs/atrium/compare/atrium-repo-v0.2.0...atrium-repo-v0.3.0) - 2026-12-16
+
+### Fixed
+
+- *(repo)* [**breaking**] refuse malformed CARs and MSTs instead of panicking or hanging ([#348](https://github.com/atrium-rs/atrium/pull/348))
+- *(repo)* Keep the parent entries when `Tree::add` splits a subtree ([#351](https://github.com/atrium-rs/atrium/pull/351))
+
 ## [0.2.0](https://github.com/atrium-rs/atrium/compare/atrium-repo-v0.1.8...atrium-repo-v0.2.0) - 2026-10-27
 
 ### Changed

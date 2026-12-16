@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/atrium-rs/atrium/compare/atrium-oauth-v0.2.0...atrium-oauth-v0.3.0) - 2026-12-16
+
+### Added
+
+- [**breaking**] Update API, based on the latest lexicon schemas ([#352](https://github.com/atrium-rs/atrium/pull/352))
+
+### Fixed
+
+- *(oauth)* [**breaking**] Support multiple redirect URIs in callback ([#360](https://github.com/atrium-rs/atrium/pull/360))
+- *(oauth)* Return errors instead of panicking in authorize and callback ([#356](https://github.com/atrium-rs/atrium/pull/356))
+
 ## [0.2.0](https://github.com/atrium-rs/atrium/compare/atrium-oauth-v0.1.7...atrium-oauth-v0.2.0) - 2026-10-27
 
 ### Added

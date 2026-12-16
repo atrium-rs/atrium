@@ -1,6 +1,6 @@
 [package]
 name = "bsky-cli"
-version = "0.1.38"
+version = "0.2.0"
 authors = ["sugyan <sugi1982+github@gmail.com>"]
 edition.workspace = true
 rust-version.workspace = true
