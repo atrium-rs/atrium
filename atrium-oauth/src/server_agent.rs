@@ -154,12 +154,21 @@ where
         .await?;
         Ok(())
     }
-    pub async fn exchange_code(&self, code: &str, verifier: &str) -> Result<TokenSet> {
+    pub async fn exchange_code(
+        &self,
+        code: &str,
+        verifier: &str,
+        redirect_uri: Option<&str>,
+    ) -> Result<TokenSet> {
         let token_response = self
             .request::<OAuthTokenResponse>(OAuthRequest::Token(TokenRequestParameters {
                 grant_type: TokenGrantType::AuthorizationCode,
                 code: code.into(),
-                redirect_uri: self.client_metadata.redirect_uris[0].clone(), // ?
+                // The redirect_uri must be the one used in the authorization request, which the
+                // caller should always pass. If it does not, default to the first redirect_uri
+                // registered for the client.
+                redirect_uri: redirect_uri
+                    .map_or_else(|| self.client_metadata.redirect_uris[0].clone(), String::from),
                 code_verifier: verifier.into(),
             }))
             .await?;

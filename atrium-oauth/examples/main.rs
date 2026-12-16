@@ -4,9 +4,9 @@ use atrium_identity::{
     handle::{AtprotoHandleResolver, AtprotoHandleResolverConfig, DnsTxtResolver},
 };
 use atrium_oauth::{
-    AtprotoLocalhostClientMetadata, AuthorizeOptions, DefaultHttpClient, KnownScope, OAuthClient,
-    OAuthClientConfig, OAuthResolverConfig, Scope, store::session::MemorySessionStore,
-    store::state::MemoryStateStore,
+    AtprotoLocalhostClientMetadata, AuthorizeOptions, CallbackOptions, DefaultHttpClient,
+    KnownScope, OAuthClient, OAuthClientConfig, OAuthResolverConfig, Scope,
+    store::session::MemorySessionStore, store::state::MemoryStateStore,
 };
 use atrium_xrpc::http::Uri;
 use hickory_resolver::TokioAsyncResolver;
@@ -92,7 +92,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
     let uri = url.trim().parse::<Uri>()?;
     let params = serde_html_form::from_str(uri.query().unwrap())?;
-    let (session, _) = client.callback(params).await?;
+    let (session, _) = client.callback(params, CallbackOptions::default()).await?;
     let agent = Agent::new(session);
     let output = agent
         .api

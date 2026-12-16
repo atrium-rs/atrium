@@ -56,3 +56,13 @@ pub struct CallbackParams {
     pub state: Option<String>,
     pub iss: Option<String>,
 }
+
+#[derive(Serialize, Deserialize, Debug, Clone, Default, PartialEq, Eq)]
+pub struct CallbackOptions {
+    /// The `redirect_uri` that was used in the authorization request.
+    ///
+    /// The token request must send the same `redirect_uri`. If this is `None`, the first
+    /// redirect URI of the client metadata is used, so set this if [`AuthorizeOptions`] had
+    /// a different `redirect_uri`.
+    pub redirect_uri: Option<String>,
+}
