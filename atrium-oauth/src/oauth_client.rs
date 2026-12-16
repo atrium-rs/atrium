@@ -265,6 +265,13 @@ where
         params: CallbackParams,
         options: CallbackOptions,
     ) -> Result<(OAuthSession<T, D, H, S1>, Option<String>)> {
+        // The token request must use the `redirect_uri` of the authorization request: the one in
+        // the options, or else the first one of the client metadata, as in `authorize`.
+        let Some(redirect_uri) =
+            options.redirect_uri.or_else(|| self.client_metadata.redirect_uris.first().cloned())
+        else {
+            return Err(Error::Callback("no `redirect_uri` in the client metadata".into()));
+        };
         let Some(state_key) = params.state else {
             return Err(Error::Callback("missing `state` parameter".into()));
         };
@@ -291,9 +298,8 @@ where
         }
         let server =
             self.server_factory.build_from_metadata(state.dpop_key.clone(), metadata.clone())?;
-        let token_set = server
-            .exchange_code(&params.code, &state.verifier, options.redirect_uri.as_deref())
-            .await?;
+        let token_set =
+            server.exchange_code(&params.code, &state.verifier, Some(&redirect_uri)).await?;
         let sub = token_set.sub.clone();
         self.session_registry
             .set(sub.clone(), Session { dpop_key: state.dpop_key.clone(), token_set })
