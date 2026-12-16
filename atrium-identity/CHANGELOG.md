@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0](https://github.com/atrium-rs/atrium/compare/atrium-identity-v0.2.0...atrium-identity-v0.3.0) - 2026-12-16
+
+### Changed
+
+- [**breaking**] Update `atrium-api` to 0.27, whose types are part of this crate's public API
+
 ## [0.2.0](https://github.com/atrium-rs/atrium/compare/atrium-identity-v0.1.9...atrium-identity-v0.2.0) - 2026-10-27
 
 ### Changed

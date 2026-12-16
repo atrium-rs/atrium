@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.2.0](https://github.com/atrium-rs/atrium/compare/bsky-cli-v0.1.38...bsky-cli-v0.2.0) - 2026-12-16
+
+### Added
+
+- [**breaking**] Update API, based on the latest lexicon schemas ([#352](https://github.com/atrium-rs/atrium/pull/352))
+
 ## [0.1.38](https://github.com/atrium-rs/atrium/compare/bsky-cli-v0.1.37...bsky-cli-v0.1.38) - 2026-10-27
 
 ### Added
