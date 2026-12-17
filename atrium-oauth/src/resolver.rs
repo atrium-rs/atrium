@@ -89,11 +89,11 @@ where
         let protected_resource_resolver =
             DefaultOAuthProtectedResourceResolver::new(http_client.clone())
                 .throttled()
-                .cached(CacheImpl::new(config.authorization_server_metadata.cache));
+                .cached(CacheImpl::new(config.protected_resource_metadata.cache.clone()));
         let authorization_server_resolver =
             DefaultOAuthAuthorizationServerResolver::new(http_client.clone())
                 .throttled()
-                .cached(CacheImpl::new(config.protected_resource_metadata.cache));
+                .cached(CacheImpl::new(config.authorization_server_metadata.cache.clone()));
         Self {
             identity_resolver: IdentityResolver::new(IdentityResolverConfig {
                 did_resolver: config.did_resolver,
@@ -205,5 +205,97 @@ where
             let (metadata, identity) = self.resolve_from_identity(input).await?;
             (metadata, Some(identity))
         })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::tests::{
+        MockDidResolver, NoopHandleResolver, protected_resource_metadata, server_metadata,
+    };
+    use atrium_xrpc::http::{Request, Response, StatusCode, header::CONTENT_TYPE};
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    #[derive(Default)]
+    struct CountingHttpClient {
+        protected_resource_requests: AtomicUsize,
+        authorization_server_requests: AtomicUsize,
+    }
+
+    impl HttpClient for CountingHttpClient {
+        async fn send_http(
+            &self,
+            request: Request<Vec<u8>>,
+        ) -> core::result::Result<
+            Response<Vec<u8>>,
+            Box<dyn std::error::Error + Send + Sync + 'static>,
+        > {
+            let (status, body) = match (request.uri().host(), request.uri().path()) {
+                (Some("pds.example.com"), "/.well-known/oauth-protected-resource") => {
+                    self.protected_resource_requests.fetch_add(1, Ordering::SeqCst);
+                    (
+                        StatusCode::OK,
+                        serde_json::to_vec(&OAuthProtectedResourceMetadata {
+                            resource: String::from("https://pds.example.com"),
+                            ..protected_resource_metadata()
+                        })?,
+                    )
+                }
+                (Some("iss.example.com"), "/.well-known/oauth-authorization-server") => {
+                    self.authorization_server_requests.fetch_add(1, Ordering::SeqCst);
+                    (StatusCode::OK, serde_json::to_vec(&server_metadata())?)
+                }
+                _ => (StatusCode::NOT_FOUND, Vec::new()),
+            };
+            Ok(Response::builder()
+                .status(status)
+                .header(CONTENT_TYPE, "application/json")
+                .body(body)?)
+        }
+    }
+
+    #[tokio::test]
+    async fn test_each_metadata_resolver_uses_its_own_cache_config() {
+        let http_client = Arc::new(CountingHttpClient::default());
+        let resolver =
+            OAuthResolver::<CountingHttpClient, MockDidResolver, NoopHandleResolver>::new(
+                OAuthResolverConfig {
+                    did_resolver: MockDidResolver,
+                    handle_resolver: NoopHandleResolver,
+                    authorization_server_metadata: OAuthAuthorizationServerMetadataResolverConfig {
+                        cache: CacheConfig {
+                            max_capacity: Some(100),
+                            time_to_live: Some(Duration::from_secs(60)),
+                        },
+                    },
+                    protected_resource_metadata: OAuthProtectedResourceMetadataResolverConfig {
+                        cache: CacheConfig {
+                            max_capacity: Some(100),
+                            time_to_live: Some(Duration::from_millis(1)),
+                        },
+                    },
+                },
+                http_client.clone(),
+            );
+        resolver
+            .get_resource_server_metadata("https://pds.example.com")
+            .await
+            .expect("first lookup should succeed");
+        std::thread::sleep(Duration::from_millis(10));
+        resolver
+            .get_resource_server_metadata("https://pds.example.com")
+            .await
+            .expect("second lookup should succeed");
+        assert_eq!(
+            http_client.protected_resource_requests.load(Ordering::SeqCst),
+            2,
+            "the protected-resource resolver should use the protected-resource cache config"
+        );
+        assert_eq!(
+            http_client.authorization_server_requests.load(Ordering::SeqCst),
+            1,
+            "the authorization-server resolver should use the authorization-server cache config"
+        );
     }
 }

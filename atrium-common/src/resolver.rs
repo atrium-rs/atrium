@@ -210,9 +210,86 @@ mod tests {
         }
         assert_eq!(
             *counts.read().await,
-            [(String::from("k1"), 1), (String::from("k2"), 1), (String::from("k3"), 1),]
+            [(String::from("k1"), 1), (String::from("k2"), 1), (String::from("k3"), 2),]
                 .into_iter()
                 .collect()
         );
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[tokio::test]
+    async fn test_throttled_cancelled_leader_does_not_hang() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use tokio::sync::Notify;
+
+        struct GatedResolver {
+            started: Arc<Notify>,
+            release: Arc<Notify>,
+            calls: Arc<AtomicUsize>,
+        }
+
+        impl Resolver for GatedResolver {
+            type Input = String;
+            type Output = String;
+            type Error = Error;
+
+            async fn resolve(&self, _: &Self::Input) -> Result<Self::Output> {
+                self.calls.fetch_add(1, Ordering::SeqCst);
+                self.started.notify_one();
+                self.release.notified().await;
+                Ok(String::from("v1"))
+            }
+        }
+
+        let started = Arc::new(Notify::new());
+        let release = Arc::new(Notify::new());
+        let calls = Arc::new(AtomicUsize::new(0));
+        let resolver = Arc::new(
+            GatedResolver {
+                started: started.clone(),
+                release: release.clone(),
+                calls: calls.clone(),
+            }
+            .throttled(),
+        );
+
+        let leader_resolver = resolver.clone();
+        let leader =
+            tokio::spawn(async move { leader_resolver.resolve(&String::from("k1")).await });
+        // Wait until the leader is inside the inner lookup with its pending entry installed.
+        tokio::time::timeout(Duration::from_secs(1), started.notified())
+            .await
+            .expect("leader should start");
+        leader.abort();
+        let _ = leader.await;
+        // The leader is gone; its permit lets the next inner lookup finish.
+        release.notify_one();
+
+        let result =
+            tokio::time::timeout(Duration::from_millis(500), resolver.resolve(&String::from("k1")))
+                .await
+                .expect("a cancelled leader left the key pending forever")
+                .expect("failed to resolve");
+        assert_eq!(result, Some(String::from("v1")));
+        assert_eq!(calls.load(Ordering::SeqCst), 2);
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
+    #[tokio::test]
+    async fn test_throttled_failure_is_not_cached_as_none_by_followers() {
+        let counts = Arc::new(RwLock::new(HashMap::new()));
+        let resolver = Arc::new(
+            mock_resolver(counts.clone())
+                .throttled()
+                .cached(CacheImpl::new(CacheConfig::default())),
+        );
+        let key = String::from("k3");
+        let (leader, follower) =
+            futures::future::join(resolver.resolve(&key), resolver.resolve(&key)).await;
+        assert!(leader.is_err(), "the leader should see its error");
+        assert!(follower.is_err(), "a follower must not receive Ok(None) when the leader failed");
+        let third = resolver.resolve(&key).await;
+        assert!(third.is_err(), "a failed lookup was cached as not found");
+        assert_eq!(*counts.read().await, [(String::from("k3"), 3)].into_iter().collect());
     }
 }
